@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="현장사진">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0e5a61">
+<meta name="theme-color" content="#0b4f56">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>현장사진 기록</title>
@@ -15,15 +15,17 @@
 <style>
 /* 레이아웃: 상단 요약바 + 4개 탭(촬영/사진/도면/전송) + 하단 고정 촬영 독 */
 :root{
-  --bg:#f2f4f3; --card:#ffffff; --ink:#16211f; --mute:#5d6b68; --line:#d7dedc;
-  --pri:#0e5a61; --pri-ink:#ffffff; --pri-soft:#dcecee; --warn:#d6322b; --ok:#1f7a4d;
-  --shadow:0 1px 2px rgba(10,30,28,.08);
+  --bg:#edf0ef; --card:#ffffff; --ink:#122220; --mute:#5a6967; --line:#dbe2e0;
+  --pri:#0b4f56; --pri-ink:#ffffff; --pri-soft:#d9ebec; --warn:#d6322b; --ok:#1f7a4d;
+  --acc:#f5b400; --acc-ink:#2a1d00;
+  --shadow:0 1px 3px rgba(10,40,36,.07),0 4px 14px rgba(10,40,36,.04);
   --font:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0f1514; --card:#18211f; --ink:#e8efed; --mute:#93a39f; --line:#2b3835;
+  --bg:#0d1312; --card:#172120; --ink:#e8efed; --mute:#93a39f; --line:#293633;
   --pri:#4cb5bd; --pri-ink:#04292c; --pri-soft:#1c3a3d; --warn:#ff6b62; --ok:#5fce95;
+  --acc:#f5b400; --acc-ink:#2a1d00;
   --shadow:none; color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
@@ -112,6 +114,54 @@ nav button.on{color:var(--pri);font-weight:700}
 .kv{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .kv span:last-child{font-family:var(--mono)}
 .err{color:var(--warn);font-size:13px}
+
+/* ---- 디자인 개선 ---- */
+.top{background:linear-gradient(180deg,#0b4f56,#093f45);padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:12px;box-shadow:0 2px 10px rgba(5,30,32,.25)}
+@media (prefers-color-scheme:dark){.top{background:#112a2c}.top{color:#e8efed}}
+.top b{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.top .badge{display:flex;align-items:center;gap:6px;font:700 13px var(--font);background:rgba(255,255,255,.16);padding:5px 11px 5px 9px;border-radius:99px}
+.top .badge:before{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:var(--i-cam) center/contain no-repeat;mask:var(--i-cam) center/contain no-repeat}
+:root{
+ --i-cam:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'/%3E%3C/svg%3E");
+ --i-list:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h4v4H3zm6 1h12v2H9zM3 10h4v4H3zm6 1h12v2H9zM3 15h4v4H3zm6 1h12v2H9z'/%3E%3C/svg%3E");
+ --i-plan:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3h18v18H3zm2 2v6h5V5zm7 0v4h7V5zm0 6v8h7v-8zM5 13v6h5v-6z'/%3E%3C/svg%3E");
+ --i-gear:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.6L2 13.7v-3.4l2.6-.5.7-1.6-1.5-2.2 2.4-2.4 2.2 1.5 1.6-.7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'/%3E%3C/svg%3E");
+ --i-folder:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h6.5l2 2H21v12H3z'/%3E%3C/svg%3E");
+}
+main{padding-top:14px}
+.card{border-radius:16px;border-color:transparent;padding:16px;gap:12px}
+@media (prefers-color-scheme:dark){.card{border-color:var(--line)}}
+.lbl{font-size:12px;letter-spacing:.04em;text-transform:none;color:var(--mute)}
+.in,select.in,textarea.in{border-radius:12px;padding:12px 14px;background:#f6f8f7;border-color:var(--line)}
+@media (prefers-color-scheme:dark){.in,select.in,textarea.in{background:#0f1716}}
+.chip{border-radius:12px;min-height:44px;padding:8px 14px;font-weight:500;transition:background .12s,transform .06s}
+.chip:active{transform:scale(.96)}
+.chip.on{box-shadow:0 2px 8px rgba(11,79,86,.35)}
+.btn{border-radius:12px}
+.btn.pri{box-shadow:0 2px 8px rgba(11,79,86,.28)}
+.dock{background:rgba(237,240,239,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.dock{background:rgba(13,19,18,.94)}}
+.dock .shoot{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:800;font-size:19px;letter-spacing:.02em;border-radius:16px;min-height:58px;box-shadow:0 4px 14px rgba(245,180,0,.45);display:flex;align-items:center;justify-content:center;gap:10px}
+.dock .shoot:before{content:"";width:24px;height:24px;background:currentColor;-webkit-mask:var(--i-cam) center/contain no-repeat;mask:var(--i-cam) center/contain no-repeat}
+.dock .shoot:active{transform:scale(.98)}
+.dock #album{border-radius:16px;min-height:58px;font-weight:700}
+.dockinfo b{font-size:14px}
+.dockinfo .seq{background:var(--pri-soft);padding:2px 10px;border-radius:99px;font-size:12px}
+nav{background:var(--card);border-top:1px solid var(--line)}
+nav button{position:relative;gap:3px;color:var(--mute);font-weight:500}
+nav button b{font-size:0;width:24px;height:24px;background:currentColor;display:block;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain}
+nav button[data-tab=shoot] b{-webkit-mask-image:var(--i-cam);mask-image:var(--i-cam)}
+nav button[data-tab=list] b{-webkit-mask-image:var(--i-list);mask-image:var(--i-list)}
+nav button[data-tab=draw] b{-webkit-mask-image:var(--i-plan);mask-image:var(--i-plan)}
+nav button[data-tab=set] b{-webkit-mask-image:var(--i-gear);mask-image:var(--i-gear)}
+nav button.on:before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--pri)}
+.fold{font-size:0;width:44px;height:44px;border-radius:12px;background:var(--pri-soft);position:relative}
+.fold:after{content:"";position:absolute;inset:11px;background:var(--pri);-webkit-mask:var(--i-folder) center/contain no-repeat;mask:var(--i-folder) center/contain no-repeat}
+.grp{font-size:13px;letter-spacing:.02em}
+.thumb{border-radius:10px;width:68px;height:68px}
+.item .t1{font-size:15px}
+.tag{border-radius:99px;padding:2px 8px}
+.pin{box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -543,7 +593,7 @@ function renderList(){
   if(histOffice===null){
     if(!m.size){box.innerHTML='<div class="card empty">아직 촬영한 사진이 없습니다.</div>';return}
     const arr=[...m.entries()].sort((a,b)=>(b[1].last||0)-(a[1].last||0));
-    box.innerHTML=`<div class="card"><div class="grp">우체국별 이력 · ${arr.length}곳</div>${arr.map(([o,v])=>`<div class="item folder" data-o="${esc(o)}"><div class="fold">▣</div><div class="meta"><div class="t1">${esc(o)}${o===settings.office?'<span class="tag">현재</span>':''}</div><div class="t2">사진 ${v.n}장${v.dn?` · 도면 ${v.dn}장`:''}${v.last?' · 최근 '+fmtDT(v.last).slice(0,10):''}</div></div><button class="btn sm pri" data-act="send" data-o="${esc(o)}" type="button">${esc(sendLabel(o))}</button></div>`).join('')}</div>`;
+    box.innerHTML=`<div class="card"><div class="grp">우체국별 이력 · ${arr.length}곳</div>${arr.map(([o,v])=>`<div class="item folder" data-o="${esc(o)}"><div class="fold">▣</div><div class="meta"><div class="t1">${esc(o)}${o===settings.office?'<span class="tag">현재</span>':''}</div><div class="t2">사진 ${v.n}장${v.dn?` · 도면 ${v.dn}장`:''}${v.last?' · 최근 '+fmtDT(v.last).slice(5,10):''}</div></div><button class="btn sm pri" data-act="send" data-o="${esc(o)}" type="button">${esc(sendLabel(o))}</button></div>`).join('')}</div>`;
     return}
   const o=histOffice,l=photosOf(o);
   const byDate={};l.forEach(p=>{const k=fmtDT(p.ts).slice(0,10);(byDate[k]=byDate[k]||[]).push(p)});
