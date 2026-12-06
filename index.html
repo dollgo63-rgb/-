@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="현장사진">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0e5a61">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>현장사진 기록</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 상단 요약바 + 4개 탭(촬영/사진/도면/전송) + 하단 고정 촬영 독 */
+:root{
+  --bg:#f2f4f3; --card:#ffffff; --ink:#16211f; --mute:#5d6b68; --line:#d7dedc;
+  --pri:#0e5a61; --pri-ink:#ffffff; --pri-soft:#dcecee; --warn:#d6322b; --ok:#1f7a4d;
+  --shadow:0 1px 2px rgba(10,30,28,.08);
+  --font:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1514; --card:#18211f; --ink:#e8efed; --mute:#93a39f; --line:#2b3835;
+  --pri:#4cb5bd; --pri-ink:#04292c; --pri-soft:#1c3a3d; --warn:#ff6b62; --ok:#5fce95;
+  --shadow:none; color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
+body{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--pri);color:var(--pri-ink);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) 10px max(16px,env(safe-area-inset-right,0px))}
+.top b{font-size:17px;letter-spacing:-.01em}
+.top .badge{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.18);padding:3px 10px;border-radius:99px}
+@media (prefers-color-scheme:dark){.top .badge{background:rgba(0,0,0,.2)}}
+main{padding:12px max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px));max-width:640px;margin:0 auto}
+.tab{display:none;flex-direction:column;gap:12px}
+.tab.on{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;min-width:0}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin-top:2px}
+.hint{font-weight:400;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;min-width:0}
+.row>*{min-width:0}
+.grow{flex:1}
+.in,select.in,textarea.in{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px}
+.in:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;font-size:15px;min-height:40px}
+.chip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:700}
+.chips.sm .chip{min-height:32px;padding:4px 10px;font-size:13px;color:var(--mute)}
+.chips.sm .chip.on{color:var(--pri-ink)}
+.sub{font-size:12px;color:var(--mute);margin:4px 0 2px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:11px 14px;font-weight:500;min-height:44px}
+.btn.sm{min-height:36px;padding:6px 12px;white-space:nowrap;flex:none}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:700}
+.btn.warn{color:var(--warn);border-color:var(--warn)}
+.btn:disabled{opacity:.45}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.switch input{width:22px;height:22px;accent-color:var(--pri)}
+.dock{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:10px;
+  padding:10px max(16px,env(safe-area-inset-left,0px)) 10px max(16px,env(safe-area-inset-right,0px));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.dock .btn{flex:1}
+.dock .shoot{flex:3;font-size:18px;min-height:56px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{border:0;background:none;padding:10px 0 8px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+nav button b{font-size:15px}
+nav button.on{color:var(--pri);font-weight:700}
+.item{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+.item:first-child{border-top:0}
+.thumb{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--line);flex:none}
+.item .meta{min-width:0;flex:1}
+.item .t1{font-weight:700;overflow-wrap:anywhere}
+.item .t2{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.item .fn{font:11px var(--mono);color:var(--mute);overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;background:var(--pri-soft);color:var(--pri);margin-left:4px}
+.tag.w{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+.grp{font-weight:700;font-size:14px;padding:4px 2px;color:var(--pri)}
+.item.folder{cursor:pointer;padding:14px 0}
+.fold{font-size:22px;color:var(--pri);width:32px;text-align:center;flex:none}
+.item[data-id]{cursor:pointer}
+.empty{color:var(--mute);text-align:center;padding:24px 8px}
+.ov{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.ovh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-left,0px)) 8px max(12px,env(safe-area-inset-right,0px));background:var(--card);border-bottom:1px solid var(--line)}
+.ovh b{flex:1;text-align:center}
+.ovb{flex:1;overflow:auto;padding:12px max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.prev{width:100%;max-height:28vh;object-fit:contain;background:#000;border-radius:10px}
+.fnp{font:12px var(--mono);background:var(--pri-soft);color:var(--ink);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}
+.crack{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.crack label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.pvbody{flex:1;overflow:auto;background:#222;position:relative;-webkit-overflow-scrolling:touch}
+.pvwrap{position:relative;min-width:100%;line-height:0}
+.pvwrap img{width:100%;display:block;background:#fff}
+.pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:var(--pri);color:var(--pri-ink);border:2px solid #fff;
+  font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.pin.dot{width:12px;height:12px;border-width:1.5px;font-size:0;opacity:.85}
+.mapbox{position:relative;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.mapbox img{width:100%;display:block}
+.prev.big{max-height:52vh}
+.pin.cur{background:#e5322b;color:#fff;width:32px;height:32px;font-size:13px;z-index:2}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:#16211f;color:#fff;
+  padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.35);overflow-wrap:anywhere}
+.prog{font:13px var(--mono);color:var(--mute)}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.kv span:last-child{font-family:var(--mono)}
+.err{color:var(--warn);font-size:13px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+
+<header class="top"><b>현장사진 기록</b><span class="badge" id="badge">0장</span></header>
+
+<main>
+  <!-- 촬영 -->
+  <section class="tab on" id="tab-shoot">
+    <div class="card">
+      <div class="row">
+        <div class="grow"><div class="lbl">우체국(건물)명</div><input class="in" id="office" placeholder="예: 강남우체국" autocomplete="off" list="offices"><datalist id="offices"></datalist></div>
+        <div style="width:150px"><div class="lbl">점검일</div><input class="in" id="date" type="date"></div>
+      </div>
+    </div>
+    <div class="card" id="loc"></div>
+    <div class="card">
+      <label class="switch"><span>촬영 후 바로 저장<br><span class="hint">끄면 매번 확인 창이 열립니다. 균열은 규격 입력을 위해 항상 열리지만, 규격은 비워도 저장됩니다.</span></span><input type="checkbox" id="optQuick"></label>
+      <label class="switch"><span>도면에 위치 찍기<br><span class="hint" id="optPinHint">선택한 층에 도면이 있으면 촬영 후 도면이 열립니다.</span></span><input type="checkbox" id="optPin"></label>
+    </div>
+  </section>
+
+  <!-- 사진 목록 -->
+  <section class="tab" id="tab-list"><div id="listBox"></div></section>
+
+  <!-- 도면 -->
+  <section class="tab" id="tab-draw">
+    <div class="card">
+      <div class="row"><div class="grow"><b>도면</b><div class="hint" style="color:var(--mute)">PDF, 이미지(JPG·PNG·HEIC 등), 촬영한 도면 사진을 층별로 등록합니다. 여러 파일을 한 번에 고를 수 있고, PDF는 쪽 번호를 골라 한 쪽씩 추가합니다.</div></div>
+      <button class="btn pri" id="addDraw" type="button">도면 추가</button></div>
+    </div>
+    <div class="card" id="drawBox"></div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="tab" id="tab-set">
+    <div class="card">
+      <b>받는 사람 메일</b>
+      <div class="hint" style="color:var(--mute)">사진 탭에서 우체국을 열어 "메일로 보내기"를 누르면 이 주소가 복사됩니다. 메일의 받는 사람 칸에 붙여넣으세요.</div>
+      <input class="in" id="email" type="text" inputmode="email" placeholder="example@domain.com (여러 명은 쉼표로 구분)" autocomplete="off" autocapitalize="off">
+      <label class="switch"><span>자주 쓰는 메일로 저장<br><span class="hint">체크하면 다음부터 기본 받는 사람으로 채워집니다</span></span><input type="checkbox" id="saveEmail"></label>
+      <div class="chips sm" id="emailChips"></div>
+    </div>
+    <div class="card">
+      <b>메일에 첨부되는 사진</b>
+      <div class="lbl">사진 파일 형식 <span class="hint">위치는 파일명·index.csv·도면핀 이미지에 모두 기록됩니다</span></div>
+      <select class="in" id="photoMode"><option value="clean">깨끗한 원본 (보고서용, 권장)</option><option value="caption">하단 캡션 포함</option><option value="mini">캡션 + 도면 미니맵</option></select>
+      <div class="lbl">사진 크기 <span class="hint">원본 크기는 JPG 파일을 그대로 넣습니다</span></div>
+      <select class="in" id="maxEdge"><option value="1600">1600px (작게)</option><option value="2048">2048px (권장)</option><option value="3000">3000px (크게)</option><option value="0">원본 크기</option></select>
+      <div class="lbl">파일명 예시</div><div class="fnp" id="nameEx"></div>
+      <div class="hint" style="color:var(--mute)">ZIP 구성: 층별 폴더(예: 06_1F) · 00_도면핀 · index.csv</div>
+    </div>
+    <div class="card">
+      <b>층·구역 목록 관리</b>
+      <div class="lbl">직접 추가한 층 <span class="hint">✕로 목록에서 삭제 (저장된 사진은 그대로)</span></div>
+      <div class="chips sm" id="floorMgr"></div>
+      <div class="lbl">최근 구역</div>
+      <div class="chips sm" id="zoneMgr"></div>
+    </div>
+    <div class="card">
+      <b>보관 현황</b>
+      <div class="kv"><span>우체국</span><span id="stOffices"></span></div>
+      <div class="kv"><span>사진</span><span id="stPhotos"></span></div>
+      <div class="kv"><span>도면</span><span id="stDraws"></span></div>
+      <div class="kv"><span>사용 용량</span><span id="stBytes"></span></div>
+      <div class="hint" style="color:var(--mute)">데이터는 이 폰의 앱 안에만 저장됩니다. 아이폰은 Safari 탭으로만 쓰면 오래 열지 않을 때 데이터가 지워질 수 있으니 홈 화면에 추가해서 사용하세요. 전송을 마친 우체국은 사진 탭에서 삭제하면 용량이 줄어듭니다.</div>
+    </div>
+  </section>
+</main>
+
+<div class="dock" id="dock">
+  <button class="btn" id="album" type="button">앨범</button>
+  <button class="btn pri shoot" id="shoot" type="button">촬영</button>
+</div>
+
+<nav>
+  <button data-tab="shoot" class="on" type="button"><b>●</b>촬영</button>
+  <button data-tab="list" type="button"><b>▤</b>사진</button>
+  <button data-tab="draw" type="button"><b>▦</b>도면</button>
+  <button data-tab="set" type="button"><b>⚙</b>설정</button>
+</nav>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="alb" accept="image/*" multiple hidden>
+<input type="file" id="drawFile" accept="application/pdf,image/*,.pdf,.png,.jpg,.jpeg,.heic,.heif,.webp,.gif,.bmp,.tif,.tiff" multiple hidden>
+
+<!-- 사진 정보 시트 -->
+<div class="ov" id="sheet" hidden>
+  <div class="ovh"><button class="btn sm" id="shCancel" type="button">닫기</button><b id="shTitle">사진 정보</b><button class="btn sm pri" id="shSave" type="button">저장</button></div>
+  <div class="ovb">
+    <img class="prev" id="shImg" alt="촬영한 사진">
+    <div class="card" id="shLoc"></div>
+    <div class="card" id="shCrackCard" hidden>
+      <div class="lbl">균열 규격 <span class="hint">두께(mm) × 길이(m) × 개수(EA) · 선택 입력, 비워도 저장됩니다</span></div>
+      <div class="crack">
+        <label>두께 (mm)<input class="in" id="ckT" inputmode="decimal" placeholder="0.3"></label>
+        <label>길이 (m)<input class="in" id="ckL" inputmode="decimal" placeholder="2.5"></label>
+        <label>개수 (EA)<input class="in" id="ckN" inputmode="numeric" placeholder="1"></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">메모</div>
+      <textarea class="in" id="shMemo" rows="2" placeholder="선택 입력"></textarea>
+      <div class="row"><button class="btn grow" id="shPin" type="button">도면에서 위치 찍기</button><button class="btn" id="shPinClr" type="button" hidden>핀 지우기</button></div>
+      <div class="hint" id="shPinInfo" style="color:var(--mute)"></div>
+    </div>
+    <div class="card"><div class="lbl">저장될 파일명</div><div class="fnp" id="shFn"></div><div class="err" id="shErr"></div></div>
+    <button class="btn warn" id="shDel" type="button" hidden>이 사진 삭제</button>
+  </div>
+</div>
+
+<!-- 사진 미리보기 -->
+<div class="ov" id="pre" hidden>
+  <div class="ovh"><button class="btn sm" id="preClose" type="button">닫기</button><b id="preTitle"></b><button class="btn sm pri" id="preEdit" type="button">수정</button></div>
+  <div class="ovb">
+    <img class="prev big" id="preImg" alt="사진 미리보기">
+    <div class="row"><button class="btn grow" id="prePrev" type="button">← 이전</button><span class="prog" id="preCnt"></span><button class="btn grow" id="preNext" type="button">다음 →</button></div>
+    <div class="card"><div class="lbl">파일명</div><div class="fnp" id="preFn"></div><div class="t2" id="preInfo" style="color:var(--mute);font-size:13px;overflow-wrap:anywhere"></div></div>
+    <div class="card"><div class="lbl">도면 위치 <span class="hint" id="preMapHint"></span></div><div id="preMap"></div></div>
+  </div>
+</div>
+
+<!-- 도면 핀 -->
+<div class="ov" id="pv" hidden>
+  <div class="ovh"><button class="btn sm" id="pvBack" type="button">닫기</button><select class="in" id="pvSel" style="flex:1"></select>
+    <button class="btn sm" id="pvMinus" type="button">−</button><button class="btn sm" id="pvPlus" type="button">＋</button><button class="btn sm pri" id="pvDone" type="button">완료</button></div>
+  <div class="hint" id="pvHint" style="padding:6px 16px;color:var(--mute)"></div>
+  <div class="pvbody" id="pvBody"><div class="pvwrap" id="pvWrap"><img id="pvImg" alt="도면"></div></div>
+</div>
+
+<!-- 도면 추가 -->
+<div class="ov" id="imp" hidden>
+  <div class="ovh"><button class="btn sm" id="impCancel" type="button">취소</button><b>도면 추가</b><button class="btn sm pri" id="impOk" type="button">추가</button></div>
+  <div class="ovb">
+    <div class="card">
+      <div class="kv"><span id="impFile"></span><span id="impPages"></span></div>
+      <div class="lbl">도면 이름</div><input class="in" id="impName" placeholder="예: 1층 평면도">
+      <div class="lbl">층</div><div class="chips" id="impFloors"></div>
+      <div class="row"><input class="in" id="impFc" placeholder="목록에 없는 층 직접 입력"></div>
+      <div class="lbl" id="impPgLbl">쪽 번호</div><input class="in" id="impPg" inputmode="numeric" value="1">
+      <div class="err" id="impErr"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+'use strict';
+/* ---------- 상수 ---------- */
+const FLOORS=['옥상','옥탑','5F','4F','3F','2F','1F','B1','B2','외부'];
+const CATS={ '결함':['균열','누수','백태','박리','박락','철근노출','부식','변형·처짐','들뜸·파손'], '현황':['전경','현황','측정','기타'] };
+const ALL_CATS=[].concat(CATS['결함'],CATS['현황']);
+
+/* ---------- 유틸 ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const clean=s=>String(s||'').replace(/[\\/:*?"<>|\s]+/g,'').replace(/\.+$/,'');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const fmtDT=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const ymd=ts=>{const d=new Date(ts);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`};
+let toastT;
+function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
+
+/* ---------- 저장소 (IndexedDB, 실패하면 메모리) ---------- */
+let db=null;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('fieldphoto',1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('photos',{keyPath:'id'});d.createObjectStore('drawings',{keyPath:'id'});d.createObjectStore('kv',{keyPath:'k'})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function dbDo(store,mode,fn){if(!db)return Promise.resolve(null);return new Promise(res=>{try{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null);t.onabort=()=>res(null)}catch(e){res(null)}})}
+const dbAll=s=>dbDo(s,'readonly',o=>o.getAll()).then(v=>v||[]);
+const dbPut=(s,v)=>dbDo(s,'readwrite',o=>o.put(v));
+const dbDel=(s,k)=>dbDo(s,'readwrite',o=>o.delete(k));
+const dbClear=s=>dbDo(s,'readwrite',o=>o.clear());
+
+/* ---------- 상태 ---------- */
+let settings={office:'',date:today(),email:'',maxEdge:2048,photoMode:'clean',quick:true,pin:false,zones:[],customFloors:[],emails:[],defaultEmail:''};
+let cur={floor:'',zone:'',cat:'균열'};
+let photos=[], drawings=[], zipBlob=null;
+const saveKV=()=>{dbPut('kv',{k:'settings',v:settings});dbPut('kv',{k:'cur',v:cur})};
+
+const allFloors=()=>FLOORS.concat(settings.customFloors.filter(f=>!FLOORS.includes(f)));
+const floorIdx=f=>{const i=allFloors().indexOf(f);return i<0?99:i};
+const drawingsFor=(f,o=settings.office)=>drawings.filter(d=>d.floor===f&&d.office===o);
+const drawingsOf=(o=settings.office)=>drawings.filter(d=>d.office===o);
+const photosOf=(o=settings.office)=>photos.filter(p=>p.office===o);
+const nextSeq=o=>Math.max(0,...photosOf(o).map(p=>p.seq))+1;
+const sortedPhotos=(o=settings.office)=>photosOf(o).sort((a,b)=>floorIdx(a.floor)-floorIdx(b.floor)||a.seq-b.seq);
+const folderOf=f=>`${pad(floorIdx(f))}_${clean(f)||'층미지정'}`;
+
+/* ---------- 파일명 / 규격 ---------- */
+const crackStr=c=>c?`${c.t?c.t+'mm':'-'} x ${c.l?c.l+'m':'-'} x ${c.n?c.n+'EA':'-'}`:'';
+const crackFn=c=>c?`${c.t?c.t+'mm':'미상'}-${c.l?c.l+'m':'미상'}-${c.n?c.n+'EA':'미상'}`:'';
+function fname(p){
+  const parts=[clean(p.office)||'건물명미입력', pad(p.seq||0,3), clean(p.floor)||'층미지정', clean(p.zone)||(p.pin?'도면핀':'구역미지정'), clean(p.cat)];
+  if(p.cat==='균열'&&p.crack)parts.push(crackFn(p.crack));
+  parts.push(ymd(p.ts));
+  return parts.join('_')+'.jpg';
+}
+
+/* ---------- 이미지 ---------- */
+async function loadImg(blob){const u=URL.createObjectURL(blob);const i=new Image();i._u=u;
+  try{await new Promise((res,rej)=>{i.onload=res;i.onerror=()=>rej(new Error('디코딩 실패'));i.src=u})}catch(e){URL.revokeObjectURL(u);throw e}return i}
+/* 도면용: 어떤 방식으로든 읽어서 긴 변을 maxEdge로 줄인 캔버스를 돌려줍니다 */
+async function imgToCanvas(blob,maxEdge){
+  const errs=[];
+  const draw=(src,w,h)=>{const k=Math.min(1,maxEdge/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return c};
+  try{const i=await loadImg(blob);try{return draw(i,i.naturalWidth,i.naturalHeight)}finally{freeImg(i)}}catch(e){errs.push('img: '+(e&&e.message||e))}
+  try{if(window.createImageBitmap){const b=await createImageBitmap(blob);try{return draw(b,b.width,b.height)}finally{if(b.close)b.close()}}}catch(e){errs.push('bitmap: '+(e&&e.message||e))}
+  try{const u=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>j(fr.error);fr.readAsDataURL(blob)});
+    const i=new Image();await new Promise((r,j)=>{i.onload=r;i.onerror=()=>j(new Error('디코딩 실패'));i.src=u});return draw(i,i.naturalWidth,i.naturalHeight)}catch(e){errs.push('dataurl: '+(e&&e.message||e))}
+  throw new Error(`이미지를 읽을 수 없습니다 (${blob.type||'형식 불명'}, ${(blob.size/1048576).toFixed(1)}MB). JPG나 PNG로 저장해서 다시 시도하세요. [${errs.join(' / ')}]`);
+}
+const freeImg=i=>{try{URL.revokeObjectURL(i._u)}catch(e){}};
+const toBlob=(c,q=.88)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+function fitText(x,t,maxW,fs,bold){let s=fs;const f=px=>`${bold?'700 ':'400 '}${px}px -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`;
+  x.font=f(s);while(x.measureText(t).width>maxW&&s>fs*.62){s-=1;x.font=f(s)}
+  if(x.measureText(t).width>maxW){while(t.length>1&&x.measureText(t+'…').width>maxW)t=t.slice(0,-1);t+='…'}return t}
+
+async function stamp(p,opts,dcache){
+  if(opts.mode==='clean'&&!opts.maxEdge&&p.blob.type==='image/jpeg')return p.blob;
+  const img=await loadImg(p.blob);
+  let W=img.naturalWidth,H=img.naturalHeight;const m=Math.max(W,H);
+  if(opts.maxEdge&&m>opts.maxEdge){const k=opts.maxEdge/m;W=Math.round(W*k);H=Math.round(H*k)}
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0,W,H);freeImg(img);
+  if(opts.mode==='clean')return toBlob(c,.92);
+  const fs=Math.max(14,Math.round(Math.min(W,H)*.034)),pd=Math.round(fs*.6),lh=Math.round(fs*1.32);
+  const loc=[p.floor||'층미지정',p.zone||(p.pin?'도면핀':'구역미지정')].join(' · ');
+  const l1=`${p.office||'건물명미입력'}  |  ${loc}`;
+  const l2=`[${p.cat}]${p.crack?'  '+crackStr(p.crack):''}   No.${pad(p.seq||0,3)}`;
+  const l3=fmtDT(p.ts)+(p.memo?'  |  '+p.memo.replace(/\s+/g,' '):'');
+  const bh=lh*3+pd*2;x.fillStyle='rgba(0,0,0,.66)';x.fillRect(0,H-bh,W,bh);
+  x.fillStyle='#fff';x.textBaseline='middle';
+  [[l1,true],[l2,true],[l3,false]].forEach(([t,b],i)=>{const s=fitText(x,t,W-pd*2,fs,b);x.fillText(s,pd,H-bh+pd+lh*i+lh/2)});
+  if(opts.mode==='mini'&&p.pin){
+    const d=drawings.find(d=>d.id===p.pin.d);
+    if(d){let di=dcache[d.id];if(!di)di=dcache[d.id]=await loadImg(d.img);
+      let mw=W*.28,mh=mw*di.naturalHeight/di.naturalWidth;if(mh>H*.36){mh=H*.36;mw=mh*di.naturalWidth/di.naturalHeight}
+      const mx=W-mw-pd,my=pd;x.fillStyle='#fff';x.fillRect(mx-3,my-3,mw+6,mh+6);x.drawImage(di,mx,my,mw,mh);
+      const r=Math.max(5,mw*.035);x.beginPath();x.arc(mx+p.pin.x*mw,my+p.pin.y*mh,r,0,7);x.fillStyle='#e5322b';x.fill();x.lineWidth=Math.max(2,r*.3);x.strokeStyle='#fff';x.stroke()}
+  }
+  return toBlob(c,.88);
+}
+async function overview(d,list){
+  const di=await loadImg(d.img);const c=document.createElement('canvas');c.width=di.naturalWidth;c.height=di.naturalHeight;const x=c.getContext('2d');x.drawImage(di,0,0);freeImg(di);
+  const r=Math.max(14,c.width*.012);x.textAlign='center';x.textBaseline='middle';
+  list.forEach(p=>{const px=p.pin.x*c.width,py=p.pin.y*c.height;x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='#e5322b';x.fill();x.lineWidth=r*.18;x.strokeStyle='#fff';x.stroke();
+    x.fillStyle='#fff';x.font=`700 ${Math.round(r*.95)}px sans-serif`;x.fillText(String(p.seq),px,py+1)});
+  return toBlob(c,.9);
+}
+
+/* ---------- 분류/위치 UI (촬영 탭과 시트가 같이 씀) ---------- */
+function locUI(root,o,onch){
+  root.innerHTML=`<div class="lbl">층</div><div class="chips" data-r="f"></div>
+   <div class="row"><input class="in" data-r="fc" placeholder="목록에 없는 층 직접 입력"><button class="btn sm" data-r="fa" type="button">추가</button></div>
+   <div class="lbl">구역·부재 <span class="hint">예: 기계실, 계단실, C3 기둥</span></div>
+   <input class="in" data-r="z" placeholder="구역 또는 부재명" autocomplete="off">
+   <div class="chips sm" data-r="zr"></div>
+   <div class="lbl">분류</div><div data-r="c"></div>`;
+  const q=k=>root.querySelector(`[data-r=${k}]`);
+  const rf=()=>{q('f').innerHTML=allFloors().map(f=>`<button type="button" class="chip${f===o.floor?' on':''}" data-v="${esc(f)}">${esc(f)}</button>`).join('')};
+  const rz=()=>{q('zr').innerHTML=settings.zones.map(z=>`<button type="button" class="chip${z===o.zone?' on':''}" data-v="${esc(z)}">${esc(z)}</button>`).join('')};
+  const rc=()=>{q('c').innerHTML=Object.entries(CATS).map(([g,l])=>`<div class="sub">${g}</div><div class="chips">${l.map(c=>`<button type="button" class="chip${c===o.cat?' on':''}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')};
+  q('z').value=o.zone||'';rf();rz();rc();
+  q('f').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;o.floor=b.dataset.v;rf();onch('floor')};
+  q('zr').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;o.zone=b.dataset.v;q('z').value=o.zone;rz();onch('zone')};
+  q('c').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;o.cat=b.dataset.v;rc();onch('cat')};
+  q('z').oninput=e=>{o.zone=e.target.value.trim();rz();onch('zone')};
+  const addF=()=>{const v=q('fc').value.trim();if(!v)return;if(!allFloors().includes(v)){settings.customFloors.push(v)}o.floor=v;q('fc').value='';rf();saveKV();onch('floor')};
+  q('fa').onclick=addF;q('fc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addF()}};
+  root._refresh=()=>{rf();rz();rc();q('z').value=o.zone||''};
+}
+function rememberZone(z){if(!z)return;settings.zones=[z].concat(settings.zones.filter(v=>v!==z)).slice(0,8)}
+
+/* ---------- 촬영 탭 ---------- */
+function renderShoot(){
+  $('#office').value=settings.office;$('#date').value=settings.date;
+  $('#optQuick').checked=settings.quick;$('#optPin').checked=settings.pin;$('#photoMode').value=settings.photoMode;
+  renderEmail();$('#maxEdge').value=String(settings.maxEdge);
+  updatePinHint();
+}
+function updatePinHint(){
+  const n=drawingsFor(cur.floor).length;
+  $('#optPinHint').textContent=!drawingsOf().length?'등록된 도면이 없습니다. 도면 탭에서 PDF를 추가하세요.':(cur.floor?(n?`${cur.floor} 도면 ${n}장 — 촬영 후 도면이 열립니다.`:`${cur.floor}에는 등록된 도면이 없습니다.`):'층을 선택하면 해당 도면이 열립니다.');
+}
+const emailOk=v=>v.trim()!==''&&v.split(/[,;\s]+/).filter(Boolean).every(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+function renderEmail(){
+  $('#email').value=settings.email;$('#saveEmail').checked=settings.email!==''&&settings.email===settings.defaultEmail;
+  $('#emailChips').innerHTML=settings.emails.map(a=>`<button type="button" class="chip${a===settings.email?' on':''}" data-v="${esc(a)}">${esc(a)}${a===settings.defaultEmail?' · 기본':''}<span data-x="${esc(a)}" style="margin-left:8px;padding:0 4px">✕</span></button>`).join('');
+}
+function badge(){const c=photosOf();$('#badge').textContent=`${c.length}장`}
+
+/* ---------- 사진 추가 흐름 ---------- */
+async function ingest(f){
+  const p={id:uid(),blob:f,ts:f.lastModified||Date.now(),floor:cur.floor,zone:cur.zone,cat:cur.cat,crack:null,memo:'',pin:null,seq:0,office:settings.office};
+  const needSheet=!settings.quick||p.cat==='균열'||!p.floor||(settings.pin&&drawingsFor(p.floor).length>0);
+  if(needSheet)await openSheet(p,true);else await commitPhoto(p,true);
+}
+async function commitPhoto(p,isNew){
+  if(isNew){p.seq=nextSeq(p.office);photos.push(p)}
+  rememberZone(p.zone);cur.floor=p.floor;cur.zone=p.zone;cur.cat=p.cat;
+  zipBlob=null;await dbPut('photos',p);saveKV();badge();renderList();if(locRoot._refresh)locRoot._refresh();updatePinHint();syncZip();
+  toast(`#${pad(p.seq,3)} 저장 · ${fname(p)}`,3200);
+}
+async function handleFiles(list){for(const f of Array.from(list))await ingest(f)}
+
+/* ---------- 정보 시트 ---------- */
+let SH=null;
+function openSheet(p,isNew){
+  return new Promise(res=>{
+    const draft=Object.assign({},p,{crack:p.crack?Object.assign({},p.crack):null,pin:p.pin?Object.assign({},p.pin):null});
+    SH={orig:p,p:draft,isNew,res,url:URL.createObjectURL(p.blob)};
+    $('#shImg').src=SH.url;$('#shTitle').textContent=isNew?'새 사진':`#${pad(p.seq,3)} 수정`;
+    $('#shDel').hidden=isNew;$('#shMemo').value=draft.memo||'';
+    $('#ckT').value=draft.crack?draft.crack.t:'';$('#ckL').value=draft.crack?draft.crack.l:'';$('#ckN').value=draft.crack?draft.crack.n:'';
+    locUI($('#shLoc'),draft,()=>shRefresh());
+    $('#sheet').hidden=false;shRefresh();
+    if(isNew&&draft.cat==='균열')setTimeout(()=>$('#ckT').focus(),150);
+  });
+}
+function readCrack(){const t=$('#ckT').value.replace(',','.').trim(),l=$('#ckL').value.replace(',','.').trim(),n=$('#ckN').value.trim();
+  if(!t&&!l&&!n)return {c:null,ok:true,empty:true};
+  const T=parseFloat(t),L=parseFloat(l),N=parseInt(n,10);
+  if((t&&!(T>0))||(l&&!(L>0))||(n&&!(N>0)))return {c:null,ok:false};
+  return {c:{t:t?String(+T.toFixed(2)):'',l:l?String(+L.toFixed(2)):'',n:n?String(N):''},ok:true}}
+function shRefresh(){
+  const p=SH.p;$('#shCrackCard').hidden=p.cat!=='균열';
+  const ck=readCrack();p.crack=p.cat==='균열'&&ck.ok?ck.c:null;p.memo=$('#shMemo').value.trim();
+  const d=p.pin&&drawings.find(d=>d.id===p.pin.d);
+  $('#shPinClr').hidden=!p.pin;$('#shPin').textContent=p.pin?'도면 위치 다시 찍기':'도면에서 위치 찍기';
+  $('#shPin').disabled=!drawingsOf(p.office).length;
+  $('#shPinInfo').textContent=!drawingsOf(p.office).length?'등록된 도면이 없습니다.':(d?`핀 지정됨 · ${d.floor} ${d.name}`:(drawingsFor(p.floor,p.office).length?`${p.floor} 도면 ${drawingsFor(p.floor,p.office).length}장 사용 가능`:'도면 없이 층·구역만 기록해도 됩니다.'));
+  const tmp=Object.assign({},p,{seq:SH.isNew?nextSeq(p.office):p.seq});$('#shFn').textContent=fname(tmp);
+  let err='';if(!p.floor)err='층을 선택하세요.';else if(p.cat==='균열'&&!ck.ok)err='균열 규격은 비워 두거나 0보다 큰 숫자로 입력하세요.';
+  $('#shErr').textContent=err;return err;
+}
+['ckT','ckL','ckN','shMemo'].forEach(i=>$('#'+i).addEventListener('input',()=>shRefresh()));
+function closeSheet(){if(!SH)return;URL.revokeObjectURL(SH.url);$('#sheet').hidden=true;const r=SH.res;SH=null;r()}
+$('#shCancel').onclick=()=>{if(SH.isNew){toast('저장하지 않고 닫았습니다')}closeSheet()};
+$('#shSave').onclick=async()=>{
+  if(shRefresh()){toast($('#shErr').textContent);return}
+  const p=SH.p;if(SH.isNew){await commitPhoto(p,true)}else{Object.assign(SH.orig,p);await commitPhoto(SH.orig,false)}closeSheet();
+};
+$('#shDel').onclick=async()=>{if(!confirm('이 사진을 삭제할까요?'))return;const id=SH.orig.id;photos=photos.filter(p=>p.id!==id);await dbDel('photos',id);zipBlob=null;badge();renderList();syncZip();closeSheet();toast('삭제했습니다')};
+$('#shPin').onclick=()=>{const p=SH.p;const list=drawingsFor(p.floor,p.office);const did=(p.pin&&p.pin.d)||(list[0]||drawingsOf(p.office)[0]).id;openPin('pick',p,did)};
+$('#shPinClr').onclick=()=>{SH.p.pin=null;shRefresh()};
+
+/* ---------- 도면 핀 화면 ---------- */
+let PV={mode:'view',photo:null,did:null,zoom:1.5,tmp:null,after:null};
+const ZOOMS=[1,1.5,2,3,4,6];
+function openPin(mode,photo,did,after){
+  PV={mode,photo,did,zoom:mode==='pick'?2:1.5,tmp:photo&&photo.pin&&photo.pin.d===did?{x:photo.pin.x,y:photo.pin.y}:null,after};
+  const list=drawingsOf(photo?photo.office:settings.office).sort((a,b)=>(a.floor===(photo&&photo.floor)?-1:0)-(b.floor===(photo&&photo.floor)?-1:0)||floorIdx(a.floor)-floorIdx(b.floor));
+  $('#pvSel').innerHTML=list.map(d=>`<option value="${d.id}">${esc(d.floor)} · ${esc(d.name)}</option>`).join('');$('#pvSel').value=did;
+  $('#pvDone').hidden=mode!=='pick';$('#pvBack').textContent=mode==='pick'?'취소':'닫기';
+  $('#pvHint').textContent=mode==='pick'?'사진을 찍은 위치를 도면에서 탭하세요. 확대/이동으로 정확히 맞출 수 있습니다.':'번호를 탭하면 해당 사진이 열립니다.';
+  $('#pv').hidden=false;renderPV();
+}
+function renderPV(){
+  const d=drawings.find(d=>d.id===PV.did);if(!d)return;
+  $('#pvImg').src=d.url;$('#pvWrap').style.width=PV.zoom*100+'%';
+  $('#pvWrap').querySelectorAll('.pin').forEach(n=>n.remove());
+  const frag=document.createDocumentFragment();
+  photos.filter(p=>p.pin&&p.pin.d===d.id&&p!==(PV.photo&&PV.photo.id===p.id?p:null)&&!(PV.photo&&p.id===PV.photo.id)).forEach(p=>{
+    const n=document.createElement('div');n.className='pin';n.textContent=p.seq;n.style.left=p.pin.x*100+'%';n.style.top=p.pin.y*100+'%';n.dataset.id=p.id;frag.appendChild(n)});
+  if(PV.tmp){const n=document.createElement('div');n.className='pin cur';n.textContent=PV.photo&&PV.photo.seq?PV.photo.seq:'●';n.style.left=PV.tmp.x*100+'%';n.style.top=PV.tmp.y*100+'%';frag.appendChild(n)}
+  $('#pvWrap').appendChild(frag);
+}
+$('#pvSel').onchange=e=>{PV.did=e.target.value;PV.tmp=null;renderPV()};
+$('#pvPlus').onclick=()=>{const i=ZOOMS.indexOf(PV.zoom);PV.zoom=ZOOMS[Math.min(ZOOMS.length-1,i<0?2:i+1)];renderPV()};
+$('#pvMinus').onclick=()=>{const i=ZOOMS.indexOf(PV.zoom);PV.zoom=ZOOMS[Math.max(0,i<0?0:i-1)];renderPV()};
+$('#pvWrap').addEventListener('click',async e=>{
+  const pin=e.target.closest('.pin:not(.cur)');
+  if(pin&&PV.mode==='view'){const p=photos.find(p=>p.id===pin.dataset.id);if(p){$('#pv').hidden=true;openPreview(p)}return}
+  if(PV.mode!=='pick')return;
+  const r=$('#pvImg').getBoundingClientRect();
+  PV.tmp={x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))};
+  PV.tmp.x=+PV.tmp.x.toFixed(4);PV.tmp.y=+PV.tmp.y.toFixed(4);renderPV();
+});
+$('#pvBack').onclick=()=>{$('#pv').hidden=true};
+$('#pvDone').onclick=()=>{
+  if(!PV.tmp){toast('도면에서 위치를 먼저 탭하세요');return}
+  const d=drawings.find(d=>d.id===PV.did);const p=PV.photo;p.pin={d:d.id,x:PV.tmp.x,y:PV.tmp.y};
+  if(d.floor)p.floor=d.floor;
+  const root=$('#shLoc');if(root._refresh)root._refresh();$('#pv').hidden=true;shRefresh();
+};
+
+/* ---------- 사진 탭 (우체국별 이력) ---------- */
+let histOffice=null,listOrder=[];
+let OFFZIP={o:null,blob:null,sig:''},OFFBUSY='',OFFO=null;
+const sigFor=o=>photosOf(o).map(p=>[p.id,p.seq,p.floor,p.zone,p.cat,JSON.stringify(p.crack),p.memo,JSON.stringify(p.pin)].join('|')).join(';')+'#'+settings.photoMode+settings.maxEdge;
+const offReady=o=>OFFZIP.o===o&&OFFZIP.blob&&OFFZIP.sig===sigFor(o);
+const sendLabel=o=>(OFFBUSY&&OFFO===o?OFFBUSY:'')||(offReady(o)?`ZIP 보내기 (${(OFFZIP.blob.size/1048576).toFixed(1)}MB)`:'메일로 보내기');
+async function sendOffice(o){
+  if(OFFBUSY)return;OFFO=o;
+  if(!photosOf(o).length){toast('보낼 사진이 없습니다');return}
+  if(!window.JSZip){toast('ZIP 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요');return}
+  if(!offReady(o)){
+    try{OFFBUSY='준비 중…';renderList();
+      const r=await buildZipFor(o,t=>{OFFBUSY=t;const e=$('[data-act=send][data-o="'+CSS.escape(o)+'"]')||$('#offSend');if(e)e.textContent=t});
+      OFFZIP={o,blob:r.blob,sig:sigFor(o)};OFFBUSY='';renderList();
+      if(r.missing)toast(`위치 미지정 사진 ${r.missing}장이 있습니다`);
+    }catch(err){OFFBUSY='';renderList();toast('ZIP 생성 실패: '+(err.message||err),5000);return}
+  }
+  const r=await doShare(OFFZIP.blob,zipNameFor(o),subjectFor(o));
+  if(r==='unsupported'){toast('이 환경은 공유 창을 지원하지 않아 ZIP을 저장합니다');saveBlob(OFFZIP.blob,zipNameFor(o))}
+  else if(r==='denied')toast('아래 버튼을 한 번 더 누르면 공유 창이 열립니다',4500);
+}
+function officeMap(){const m=new Map();const g=o=>{if(!m.has(o))m.set(o,{n:0,dn:0,last:0});return m.get(o)};
+  photos.forEach(p=>{const v=g(p.office);v.n++;v.last=Math.max(v.last,p.ts)});drawings.forEach(d=>{g(d.office).dn++});return m}
+function fillOffices(){$('#offices').innerHTML=[...officeMap().keys()].map(o=>`<option value="${esc(o)}">`).join('')}
+function itemHTML(p){const u=p._u||(p._u=URL.createObjectURL(p.blob));
+  return `<div class="item" data-id="${p.id}"><img class="thumb" src="${u}" alt=""><div class="meta">
+    <div class="t1">#${pad(p.seq,3)} ${esc(p.cat)}${p.crack?' · '+esc(crackStr(p.crack)):''}${p.pin?'<span class="tag">도면핀</span>':''}${!p.floor?'<span class="tag w">위치없음</span>':''}</div>
+    <div class="t2">${esc(p.zone||'구역 미지정')} · ${fmtDT(p.ts).slice(5)}</div><div class="fn">${esc(fname(p))}</div></div></div>`}
+function renderList(){
+  fillOffices();const box=$('#listBox');const m=officeMap();
+  if(histOffice!==null&&!m.has(histOffice))histOffice=null;
+  if(histOffice===null){
+    if(!m.size){box.innerHTML='<div class="card empty">아직 촬영한 사진이 없습니다.</div>';return}
+    const arr=[...m.entries()].sort((a,b)=>(b[1].last||0)-(a[1].last||0));
+    box.innerHTML=`<div class="card"><div class="grp">우체국별 이력 · ${arr.length}곳</div>${arr.map(([o,v])=>`<div class="item folder" data-o="${esc(o)}"><div class="fold">▣</div><div class="meta"><div class="t1">${esc(o)}${o===settings.office?'<span class="tag">현재</span>':''}</div><div class="t2">사진 ${v.n}장${v.dn?` · 도면 ${v.dn}장`:''}${v.last?' · 최근 '+fmtDT(v.last).slice(0,10):''}</div></div><button class="btn sm pri" data-act="send" data-o="${esc(o)}" type="button">${esc(sendLabel(o))}</button></div>`).join('')}</div>`;
+    return}
+  const o=histOffice,l=photosOf(o);
+  const byDate={};l.forEach(p=>{const k=fmtDT(p.ts).slice(0,10);(byDate[k]=byDate[k]||[]).push(p)});
+  const head=`<div class="card"><div class="row"><button class="btn sm" data-act="back" type="button">← 목록</button><b class="grow" style="overflow-wrap:anywhere">${esc(o)}</b></div>
+    <div style="color:var(--mute);font-size:13px">사진 ${l.length}장 · 도면 ${drawingsOf(o).length}장 · 받는 사람 ${esc(settings.email||'미지정 (설정 탭에서 저장)')}</div>
+    <button class="btn pri" data-act="send" id="offSend" data-o="${esc(o)}" type="button"${l.length?'':' disabled'}>${esc(sendLabel(o))}</button>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-act="use" type="button">이 우체국으로 촬영</button><button class="btn sm" data-act="rename" type="button">이름 변경</button><button class="btn sm warn" data-act="del" type="button">삭제</button></div></div>`;
+  listOrder=[];const body=Object.keys(byDate).sort().reverse().map(k=>{const arr=byDate[k].sort((a,b)=>floorIdx(a.floor)-floorIdx(b.floor)||a.seq-b.seq);listOrder.push(...arr);let last=null;
+    return `<div class="card"><div class="grp">${k} · ${arr.length}장</div>${arr.map(p=>{const fl=p.floor||'층미지정';const h=fl!==last?(last=fl,`<div class="sub">${esc(fl)}</div>`):'';return h+itemHTML(p)}).join('')}</div>`}).join('');
+  box.innerHTML=head+(body||'<div class="card empty">이 우체국에 저장된 사진이 없습니다.</div>');
+}
+$('#listBox').onclick=async e=>{
+  const sb=e.target.closest('[data-act=send][data-o]');if(sb){await sendOffice(sb.dataset.o);return}
+  const fo=e.target.closest('.folder');if(fo){histOffice=fo.dataset.o;renderList();window.scrollTo(0,0);return}
+  const a=e.target.closest('[data-act]');
+  if(a){const act=a.dataset.act,o=histOffice;
+    if(act==='back'){histOffice=null;renderList();window.scrollTo(0,0)}
+    else if(act==='use'){settings.office=o;zipBlob=null;saveKV();renderShoot();badge();renderDraw();updatePinHint();syncZip();goTab('shoot');toast(`'${o}'으로 촬영합니다`)}
+    else if(act==='send'){await sendOffice(o)}
+    else if(act==='rename'){const nn=(prompt('새 우체국(건물)명',o)||'').trim();if(!nn||nn===o)return;if(officeMap().has(nn)){toast('이미 있는 이름입니다');return}
+      for(const p of photosOf(o)){p.office=nn;await dbPut('photos',p)}
+      for(const d of drawingsOf(o)){d.office=nn;await dbPut('drawings',{id:d.id,name:d.name,floor:d.floor,img:d.img,office:nn})}
+      if(settings.office===o)settings.office=nn;histOffice=nn;zipBlob=null;saveKV();renderShoot();badge();renderList();renderDraw();syncZip();toast('이름을 바꿨습니다')}
+    else if(act==='del'){const n=photosOf(o).length,dn=drawingsOf(o).length;
+      if(!confirm(`'${o}'의 사진 ${n}장과 도면 ${dn}장을 모두 삭제합니다. 되돌릴 수 없습니다.`))return;
+      for(const p of photosOf(o)){if(p._u)URL.revokeObjectURL(p._u);await dbDel('photos',p.id)}
+      for(const d of drawingsOf(o)){URL.revokeObjectURL(d.url);await dbDel('drawings',d.id)}
+      photos=photos.filter(p=>p.office!==o);drawings=drawings.filter(d=>d.office!==o);histOffice=null;zipBlob=null;badge();renderList();renderDraw();updatePinHint();syncZip();toast('삭제했습니다')}
+    return}
+  const it=e.target.closest('.item[data-id]');if(!it)return;const p=photos.find(p=>p.id===it.dataset.id);if(p)openPreview(p);
+};
+
+/* ---------- 사진 미리보기 (사진 + 도면 핀 위치) ---------- */
+let PRE={p:null,list:[]};
+function openPreview(p,list){
+  const l=list||(listOrder.includes(p)?listOrder:[p]);PRE.p=p;PRE.list=l;renderPre();$('#pre').hidden=false;
+}
+function renderPre(){
+  const p=PRE.p,i=PRE.list.indexOf(p),n=PRE.list.length;
+  const u=p._u||(p._u=URL.createObjectURL(p.blob));$('#preImg').src=u;
+  $('#preTitle').textContent=`#${pad(p.seq,3)} ${p.cat}`;$('#preCnt').textContent=n>1?`${i+1} / ${n}`:'';
+  $('#prePrev').disabled=i<=0;$('#preNext').disabled=i<0||i>=n-1;$('#prePrev').hidden=$('#preNext').hidden=n<2;
+  $('#preFn').textContent=fname(p);
+  $('#preInfo').textContent=[p.office,`${p.floor||'층미지정'} · ${p.zone||'구역미지정'}`,p.crack?'균열 '+crackStr(p.crack):'',p.memo?'메모: '+p.memo:'',fmtDT(p.ts)].filter(Boolean).join('  |  ');
+  const d=p.pin&&drawings.find(d=>d.id===p.pin.d),box=$('#preMap');
+  if(!d){box.innerHTML=`<div class="empty" style="padding:14px 4px">도면 핀이 없는 사진입니다.</div>`;$('#preMapHint').textContent='';return}
+  $('#preMapHint').textContent=`${d.floor} ${d.name} · 탭하면 확대`;
+  const others=photos.filter(q=>q.pin&&q.pin.d===d.id&&q.id!==p.id).map(q=>`<div class="pin dot" style="left:${q.pin.x*100}%;top:${q.pin.y*100}%"></div>`).join('');
+  box.innerHTML=`<div class="mapbox" id="preMapBox"><img src="${d.url}" alt="도면">${others}<div class="pin cur" style="left:${p.pin.x*100}%;top:${p.pin.y*100}%">${p.seq}</div></div>`;
+}
+function preNav(dir){const i=PRE.list.indexOf(PRE.p)+dir;if(i<0||i>=PRE.list.length)return;PRE.p=PRE.list[i];renderPre();$('#pre .ovb').scrollTop=0}
+$('#prePrev').onclick=()=>preNav(-1);$('#preNext').onclick=()=>preNav(1);
+$('#preClose').onclick=()=>{$('#pre').hidden=true};
+$('#preEdit').onclick=async()=>{const p=PRE.p;$('#pre').hidden=true;await openSheet(p,false);if(photos.includes(p))openPreview(p)};
+$('#preMap').onclick=e=>{if(!e.target.closest('#preMapBox'))return;const p=PRE.p;if(p.pin)openPin('view',p,p.pin.d)};
+let preTX=null;
+$('#pre').addEventListener('touchstart',e=>{preTX=e.touches[0].clientX},{passive:true});
+$('#pre').addEventListener('touchend',e=>{if(preTX===null)return;const dx=e.changedTouches[0].clientX-preTX;preTX=null;if(Math.abs(dx)>70)preNav(dx<0?1:-1)});
+
+/* ---------- 도면 탭 / 가져오기 ---------- */
+function renderDraw(){
+  const box=$('#drawBox');
+  if(!drawingsOf().length){box.innerHTML='<div class="empty">이 우체국에 등록된 도면이 없습니다.</div>';return}
+  box.innerHTML=drawingsOf().sort((a,b)=>floorIdx(a.floor)-floorIdx(b.floor)).map(d=>{
+    const n=photos.filter(p=>p.pin&&p.pin.d===d.id).length;
+    return `<div class="item"><img class="thumb" src="${d.url}" alt=""><div class="meta"><div class="t1">${esc(d.floor)} · ${esc(d.name)}</div><div class="t2">핀 ${n}개</div></div>
+    <button class="btn sm" data-v="${d.id}" type="button">보기</button><button class="btn sm warn" data-x="${d.id}" type="button">삭제</button></div>`}).join('');
+}
+$('#drawBox').onclick=async e=>{
+  const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
+  if(v)openPin('view',null,v.dataset.v);
+  if(x){const d=drawings.find(d=>d.id===x.dataset.x);if(!d||!confirm(`'${d.name}' 도면을 삭제할까요? 이 도면에 찍은 핀도 지워집니다.`))return;
+    for(const p of photos.filter(p=>p.pin&&p.pin.d===d.id)){p.pin=null;await dbPut('photos',p)}
+    drawings=drawings.filter(z=>z.id!==d.id);URL.revokeObjectURL(d.url);await dbDel('drawings',d.id);zipBlob=null;renderDraw();renderList();updatePinHint();badge();syncZip()}
+};
+let IMP=null;
+$('#addDraw').onclick=()=>{if(!settings.office){toast('우체국(건물)명을 먼저 입력하세요');return}$('#drawFile').click()};
+$('#drawFile').onchange=async e=>{const fs=Array.from(e.target.files);e.target.value='';for(const f of fs)await importOne(f)};
+let lastImpFloor='';
+function importOne(f){return new Promise(async resolve=>{
+  IMP={file:f,pdf:null,pages:1,floor:lastImpFloor||cur.floor||'1F',resolve};
+  $('#impFile').textContent=f.name;$('#impName').value=f.name.replace(/\.[^.]+$/,'');$('#impPg').value='1';$('#impErr').textContent='';$('#impFc').value='';
+  const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+  $('#impPg').hidden=$('#impPgLbl').hidden=!isPdf;$('#impPages').textContent=isPdf?'PDF 읽는 중…':'이미지';
+  impFloors();$('#imp').hidden=false;
+  if(isPdf){try{if(!window.pdfjsLib)throw new Error('pdf.js 로드 실패(인터넷 연결 확인)');await pdfWorker();IMP.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;IMP.pages=IMP.pdf.numPages;$('#impPages').textContent=`총 ${IMP.pages}쪽`}
+    catch(err){$('#impPages').textContent='';$('#impErr').textContent='PDF를 열 수 없습니다: '+(err.message||err)}}
+})}
+function impFloors(){const el=$('#impFloors');el.innerHTML=allFloors().map(f=>`<button type="button" class="chip${f===IMP.floor?' on':''}" data-v="${esc(f)}">${esc(f)}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('.chip');if(b){IMP.floor=b.dataset.v;impFloors()}}}
+$('#impFc').oninput=e=>{const v=e.target.value.trim();if(v){IMP.floor=v;$('#impFloors').querySelectorAll('.chip').forEach(c=>c.classList.remove('on'))}};
+let workerDone=false;
+async function pdfWorker(){if(workerDone)return;const u='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  try{const r=await fetch(u);const b=await r.blob();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(b)}catch(e){pdfjsLib.GlobalWorkerOptions.workerSrc=u}workerDone=true}
+$('#impCancel').onclick=()=>{$('#imp').hidden=true;const rs=IMP&&IMP.resolve;IMP=null;if(rs)rs()};
+$('#impOk').onclick=async()=>{
+  if(!IMP)return;const name=$('#impName').value.trim()||IMP.file.name;let floor=IMP.floor;const fc=$('#impFc').value.trim();if(fc)floor=fc;
+  if(!floor){$('#impErr').textContent='층을 선택하세요.';return}
+  $('#impOk').disabled=true;$('#impErr').textContent='변환 중…';
+  try{
+    let blob;
+    if(IMP.pdf){const pg=Math.min(IMP.pages,Math.max(1,parseInt($('#impPg').value,10)||1));const page=await IMP.pdf.getPage(pg);
+      const vp=page.getViewport({scale:1});const sc=Math.min(3,2400/Math.max(vp.width,vp.height));const v=page.getViewport({scale:sc});
+      const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      await page.render({canvasContext:x,viewport:v}).promise;blob=await toBlob(c,.9)}
+    else{const c=await imgToCanvas(IMP.file,2400);blob=await toBlob(c,.9)}
+    if(!blob)throw new Error('이미지를 변환하지 못했습니다(메모리 부족). 더 작은 이미지로 다시 시도하세요.')
+    if(floor&&!allFloors().includes(floor)){settings.customFloors.push(floor);saveKV()}
+    const d={id:uid(),name,floor,img:blob,office:settings.office};d.url=URL.createObjectURL(blob);drawings.push(d);await dbPut('drawings',{id:d.id,name,floor,img:blob,office:d.office});
+    lastImpFloor=floor;$('#imp').hidden=true;const rs=IMP.resolve;IMP=null;renderDraw();updatePinHint();syncZip();toast('도면을 추가했습니다');rs()
+  }catch(err){$('#impErr').textContent='변환 실패: '+(err.message||err)}
+  $('#impOk').disabled=false;
+};
+
+/* ---------- 전송 ---------- */
+const lastDate=o=>{const l=photosOf(o);return l.length?fmtDT(Math.max(...l.map(p=>p.ts))).slice(0,10):settings.date};
+const subjectFor=o=>`[안전점검] ${o||'건물명 미입력'} ${lastDate(o)} 현장사진 ${photosOf(o).length}장`;
+const zipNameFor=o=>`${clean(o)||'건물명미입력'}_${lastDate(o).replaceAll('-','')}_현장사진.zip`;
+const subject=()=>subjectFor(settings.office),zipName=()=>zipNameFor(settings.office);
+const csvCell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+function syncZip(){}
+
+/* 우체국 하나의 사진을 ZIP으로 묶기 (전송 탭, 사진 탭 공용) */
+async function buildZipFor(o,prog){
+  const Z=new JSZip(),opts={maxEdge:+settings.maxEdge||0,mode:settings.photoMode},dc={},list=sortedPhotos(o);
+  const rows=[['번호','파일명','폴더','층','구역','분류','균열두께(mm)','균열길이(m)','균열개수(EA)','메모','촬영시각','도면','핀X(%)','핀Y(%)']];
+  let i=0;
+  for(const p of list){prog(`사진 처리 ${++i}/${list.length}`);
+    const b=await stamp(p,opts,dc);const fo=folderOf(p.floor),fn=fname(p);Z.file(`${fo}/${fn}`,b,{compression:'STORE'});
+    const d=p.pin&&drawings.find(d=>d.id===p.pin.d);
+    rows.push([p.seq,fn,fo,p.floor,p.zone,p.cat,p.crack?p.crack.t:'',p.crack?p.crack.l:'',p.crack?p.crack.n:'',p.memo,fmtDT(p.ts),d?`${d.floor} ${d.name}`:'',p.pin?(p.pin.x*100).toFixed(1):'',p.pin?(p.pin.y*100).toFixed(1):''])}
+  Object.values(dc).forEach(freeImg);
+  for(const d of drawingsOf(o)){const l=list.filter(p=>p.pin&&p.pin.d===d.id);if(!l.length)continue;prog(`도면 핀 이미지 ${d.name}`);
+    Z.file(`00_도면핀/${folderOf(d.floor)}_${clean(d.name)}_핀.jpg`,await overview(d,l),{compression:'STORE'})}
+  Z.file('index.csv','﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'));
+  prog('ZIP 묶는 중…');
+  return {blob:await Z.generateAsync({type:'blob',compression:'STORE'}),count:list.length,missing:list.filter(p=>!p.floor).length};
+}
+async function doShare(blob,name,subj){
+  const f=new File([blob],name,{type:'application/zip'});
+  if(settings.email){try{navigator.clipboard.writeText(settings.email).then(()=>toast('받는 사람 주소를 복사했습니다. 메일의 받는 사람 칸에 붙여넣으세요',5000)).catch(()=>{})}catch(e){}}
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:subj,text:`${subj}\n사진은 층별 폴더에 있고 index.csv에 파일별 위치가 정리되어 있습니다.`});return 'ok'}}
+  catch(e){if(e&&e.name==='AbortError')return 'abort';if(e&&e.name==='NotAllowedError')return 'denied'}
+  return 'unsupported';
+}
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+
+/* ---------- 이벤트 연결 ---------- */
+$('#shoot').onclick=()=>{
+  if(!settings.office){toast('우체국(건물)명을 먼저 입력하세요');$('#office').focus();return}
+  if(!cur.floor){toast('층을 먼저 선택하세요. 촬영 후에도 고를 수 있습니다.')}
+  $('#cam').click();
+};
+$('#album').onclick=()=>{if(!settings.office){toast('우체국(건물)명을 먼저 입력하세요');$('#office').focus();return}$('#alb').click()};
+$('#cam').onchange=async e=>{const l=Array.from(e.target.files);e.target.value='';await handleFiles(l)};
+$('#alb').onchange=async e=>{const l=Array.from(e.target.files);e.target.value='';await handleFiles(l)};
+$('#office').oninput=e=>{settings.office=e.target.value.trim();zipBlob=null;saveKV();badge();renderList();renderDraw();updatePinHint();syncZip()};
+$('#date').onchange=e=>{settings.date=e.target.value||today();saveKV()};
+$('#email').oninput=e=>{settings.email=e.target.value.trim();$('#saveEmail').checked=settings.email!==''&&settings.email===settings.defaultEmail;saveKV()};
+$('#saveEmail').onchange=e=>{const v=settings.email;
+  if(e.target.checked){if(!emailOk(v)){e.target.checked=false;toast('올바른 메일 주소를 입력하세요');return}
+    settings.defaultEmail=v;settings.emails=[v].concat(settings.emails.filter(x=>x!==v)).slice(0,5);toast('기본 받는 사람으로 저장했습니다')}
+  else{if(settings.defaultEmail===v)settings.defaultEmail='';settings.emails=settings.emails.filter(x=>x!==v);toast('저장된 메일에서 뺐습니다')}
+  saveKV();renderEmail()};
+$('#emailChips').onclick=e=>{const x=e.target.closest('[data-x]');
+  if(x){const v=x.dataset.x;settings.emails=settings.emails.filter(a=>a!==v);if(settings.defaultEmail===v)settings.defaultEmail='';saveKV();renderEmail();return}
+  const c=e.target.closest('.chip');if(c){settings.email=c.dataset.v;saveKV();renderEmail()}};
+$('#maxEdge').onchange=e=>{settings.maxEdge=+e.target.value;zipBlob=null;saveKV();syncZip()};
+$('#photoMode').onchange=e=>{settings.photoMode=e.target.value;zipBlob=null;saveKV();syncZip()};
+$('#optQuick').onchange=e=>{settings.quick=e.target.checked;saveKV()};
+$('#optPin').onchange=e=>{settings.pin=e.target.checked;saveKV()};
+function renderSettings(){
+  renderEmail();$('#photoMode').value=settings.photoMode;$('#maxEdge').value=String(settings.maxEdge);
+  $('#nameEx').textContent=fname({office:settings.office||'강남우체국',floor:'1F',zone:'기계실',seq:1,cat:'균열',crack:{t:'0.3',l:'2.5',n:'3'},ts:Date.now()});
+  const cf=settings.customFloors.filter(f=>!FLOORS.includes(f));
+  const none=t=>`<span class="hint" style="color:var(--mute)">${t}</span>`;
+  $('#floorMgr').innerHTML=cf.length?cf.map(f=>`<button type="button" class="chip" data-xf="${esc(f)}">${esc(f)}<span style="margin-left:8px">✕</span></button>`).join(''):none('직접 추가한 층이 없습니다.');
+  $('#zoneMgr').innerHTML=settings.zones.length?settings.zones.map(z=>`<button type="button" class="chip" data-xz="${esc(z)}">${esc(z)}<span style="margin-left:8px">✕</span></button>`).join(''):none('최근 구역이 없습니다.');
+  const bytes=photos.reduce((a,p)=>a+(p.blob.size||0),0)+drawings.reduce((a,d)=>a+((d.img&&d.img.size)||0),0);
+  $('#stOffices').textContent=`${officeMap().size}곳`;$('#stPhotos').textContent=`${photos.length}장`;$('#stDraws').textContent=`${drawings.length}장`;
+  $('#stBytes').textContent=bytes>=1048576?`${(bytes/1048576).toFixed(1)} MB`:`${Math.round(bytes/1024)} KB`;
+}
+$('#floorMgr').onclick=e=>{const b=e.target.closest('[data-xf]');if(!b)return;const f=b.dataset.xf;settings.customFloors=settings.customFloors.filter(x=>x!==f);if(cur.floor===f)cur.floor='';saveKV();if(locRoot._refresh)locRoot._refresh();renderSettings()};
+$('#zoneMgr').onclick=e=>{const b=e.target.closest('[data-xz]');if(!b)return;const z=b.dataset.xz;settings.zones=settings.zones.filter(x=>x!==z);saveKV();if(locRoot._refresh)locRoot._refresh();renderSettings()};
+function goTab(n){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===n));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+n));
+  $('#dock').hidden=n!=='shoot';if(n==='draw')renderDraw();if(n==='list')renderList();if(n==='set')renderSettings();window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
+
+/* ---------- 시작 ---------- */
+const locRoot=$('#loc');
+(async()=>{
+  db=await openDB();
+  if(db){
+    const kv=await dbAll('kv');kv.forEach(r=>{if(r.k==='settings')Object.assign(settings,r.v);if(r.k==='cur')Object.assign(cur,r.v)});
+    photos=await dbAll('photos');drawings=(await dbAll('drawings')).map(d=>Object.assign(d,{url:URL.createObjectURL(d.img)}));
+    photos.forEach(p=>{if(!p.office)p.office=settings.office||'미지정'});drawings.forEach(d=>{if(!d.office)d.office=settings.office||'미지정'});
+  }else toast('저장소를 쓸 수 없습니다. 이 창을 닫으면 사진이 사라집니다.',6000);
+  settings.date=today();settings.email=settings.defaultEmail||'';
+  locUI(locRoot,cur,k=>{saveKV();if(k==='floor')updatePinHint()});
+  renderShoot();badge();renderList();renderDraw();syncZip();
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
