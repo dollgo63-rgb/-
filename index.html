@@ -93,13 +93,12 @@ nav button.on{color:var(--pri);font-weight:700}
 .pvbody{flex:1;overflow:auto;background:#222;position:relative;-webkit-overflow-scrolling:touch}
 .pvwrap{position:relative;min-width:100%;line-height:0}
 .pvwrap img{width:100%;display:block;background:#fff}
-.pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:var(--pri);color:var(--pri-ink);border:2px solid #fff;
-  font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.pin.dot{width:12px;height:12px;border-width:1.5px;font-size:0;opacity:.85}
+.pin{position:absolute;transform:translate(-50%,-50%);width:var(--pin,16px);height:var(--pin,16px);border-radius:50%;background:rgba(14,90,97,.88);color:#fff;border:1.5px solid #fff;
+  font:700 calc(var(--pin,16px)*.58) var(--mono);display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 0 2px rgba(0,0,0,.6);overflow:visible;letter-spacing:-.5px}
 .mapbox{position:relative;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff;cursor:zoom-in}
 .mapbox img{width:100%;display:block}
 .prev.big{max-height:52vh}
-.pin.cur{background:#e5322b;color:#fff;width:32px;height:32px;font-size:13px;z-index:2}
+.pin.cur{background:rgba(229,50,43,.92);color:#fff;width:calc(var(--pin,16px)*1.3);height:calc(var(--pin,16px)*1.3);z-index:2}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:#16211f;color:#fff;
   padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.35);overflow-wrap:anywhere}
 .prog{font:13px var(--mono);color:var(--mute)}
@@ -157,6 +156,8 @@ nav button.on{color:var(--pri);font-weight:700}
       <select class="in" id="photoMode"><option value="clean">깨끗한 원본 (보고서용, 권장)</option><option value="caption">하단 캡션 포함</option><option value="mini">캡션 + 도면 미니맵</option></select>
       <div class="lbl">사진 크기 <span class="hint">원본 크기는 JPG 파일을 그대로 넣습니다</span></div>
       <select class="in" id="maxEdge"><option value="1600">1600px (작게)</option><option value="2048">2048px (권장)</option><option value="3000">3000px (크게)</option><option value="0">원본 크기</option></select>
+      <div class="lbl">도면 핀 크기 <span class="hint">내벽·외벽처럼 가까운 위치는 작게</span></div>
+      <select class="in" id="pinSize"><option value="10">아주 작게</option><option value="13">작게</option><option value="16">보통 (기본)</option><option value="22">크게</option></select>
       <div class="lbl">파일명 예시</div><div class="fnp" id="nameEx"></div>
       <div class="hint" style="color:var(--mute)">ZIP 구성: 층별 폴더(예: 06_1F) · 00_도면핀 · index.csv</div>
     </div>
@@ -247,7 +248,7 @@ nav button.on{color:var(--pri);font-weight:700}
       <div class="lbl">도면 이름</div><input class="in" id="impName" placeholder="예: 1층 평면도">
       <div class="lbl">층</div><div class="chips" id="impFloors"></div>
       <div class="row"><input class="in" id="impFc" placeholder="목록에 없는 층 직접 입력"></div>
-      <div class="lbl" id="impPgLbl">쪽 번호</div><input class="in" id="impPg" inputmode="numeric" value="1">
+      <div class="lbl" id="impPgLbl">등록할 쪽 <span class="hint">예: 전체 / 3 / 1-5 / 1,3,5</span></div><input class="in" id="impPg" value="1">
       <div class="err" id="impErr"></div>
     </div>
   </div>
@@ -286,7 +287,7 @@ const dbDel=(s,k)=>dbDo(s,'readwrite',o=>o.delete(k));
 const dbClear=s=>dbDo(s,'readwrite',o=>o.clear());
 
 /* ---------- 상태 ---------- */
-let settings={office:'',date:today(),email:'',maxEdge:2048,photoMode:'clean',quick:true,pin:false,zones:[],customFloors:[],emails:[],defaultEmail:''};
+let settings={office:'',date:today(),email:'',maxEdge:2048,pinSize:16,photoMode:'clean',quick:true,pin:false,zones:[],customFloors:[],emails:[],defaultEmail:''};
 let cur={floor:'',zone:'',cat:'균열'};
 let photos=[], drawings=[], zipBlob=null;
 const saveKV=()=>{dbPut('kv',{k:'settings',v:settings});dbPut('kv',{k:'cur',v:cur})};
@@ -356,9 +357,9 @@ async function stamp(p,opts,dcache){
 }
 async function overview(d,list){
   const di=await loadImg(d.img);const c=document.createElement('canvas');c.width=di.naturalWidth;c.height=di.naturalHeight;const x=c.getContext('2d');x.drawImage(di,0,0);freeImg(di);
-  const r=Math.max(14,c.width*.012);x.textAlign='center';x.textBaseline='middle';
-  list.forEach(p=>{const px=p.pin.x*c.width,py=p.pin.y*c.height;x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='#e5322b';x.fill();x.lineWidth=r*.18;x.strokeStyle='#fff';x.stroke();
-    x.fillStyle='#fff';x.font=`700 ${Math.round(r*.95)}px sans-serif`;x.fillText(String(p.seq),px,py+1)});
+  const r=Math.max(8,c.width*.0045)*((settings.pinSize||16)/16);x.textAlign='center';x.textBaseline='middle';
+  list.forEach(p=>{const px=p.pin.x*c.width,py=p.pin.y*c.height;x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='rgba(229,50,43,.9)';x.fill();x.lineWidth=Math.max(1.5,r*.14);x.strokeStyle='#fff';x.stroke();
+    x.fillStyle='#fff';x.font=`700 ${Math.round(r*(String(p.seq).length>2?.8:1.05))}px sans-serif`;x.fillText(String(p.seq),px,py+1)});
   return toBlob(c,.9);
 }
 
@@ -580,7 +581,7 @@ function renderPre(){
   const d=p.pin&&drawings.find(d=>d.id===p.pin.d),box=$('#preMap');
   if(!d){box.innerHTML=`<div class="empty" style="padding:14px 4px">도면 핀이 없는 사진입니다.</div>`;$('#preMapHint').textContent='';return}
   $('#preMapHint').textContent=`${d.floor} ${d.name} · 탭하면 확대`;
-  const others=photos.filter(q=>q.pin&&q.pin.d===d.id&&q.id!==p.id).map(q=>`<div class="pin dot" style="left:${q.pin.x*100}%;top:${q.pin.y*100}%"></div>`).join('');
+  const others=photos.filter(q=>q.pin&&q.pin.d===d.id&&q.id!==p.id).map(q=>`<div class="pin" style="left:${q.pin.x*100}%;top:${q.pin.y*100}%">${q.seq}</div>`).join('');
   box.innerHTML=`<div class="mapbox" id="preMapBox"><img src="${d.url}" alt="도면">${others}<div class="pin cur" style="left:${p.pin.x*100}%;top:${p.pin.y*100}%">${p.seq}</div></div>`;
 }
 function preNav(dir){const i=PRE.list.indexOf(PRE.p)+dir;if(i<0||i>=PRE.list.length)return;PRE.p=PRE.list[i];renderPre();$('#pre .ovb').scrollTop=0}
@@ -599,9 +600,15 @@ function renderDraw(){
   box.innerHTML=drawingsOf().sort((a,b)=>floorIdx(a.floor)-floorIdx(b.floor)).map(d=>{
     const n=photos.filter(p=>p.pin&&p.pin.d===d.id).length;
     return `<div class="item"><img class="thumb" src="${d.url}" alt=""><div class="meta"><div class="t1">${esc(d.floor)} · ${esc(d.name)}</div><div class="t2">핀 ${n}개</div></div>
-    <button class="btn sm" data-v="${d.id}" type="button">보기</button><button class="btn sm warn" data-x="${d.id}" type="button">삭제</button></div>`}).join('');
+    <button class="btn sm" data-v="${d.id}" type="button">보기</button><button class="btn sm" data-e="${d.id}" type="button">수정</button><button class="btn sm warn" data-x="${d.id}" type="button">삭제</button></div>`}).join('');
 }
 $('#drawBox').onclick=async e=>{
+  const ed=e.target.closest('[data-e]');
+  if(ed){const d=drawings.find(d=>d.id===ed.dataset.e);if(!d)return;
+    const nf=(prompt('층 (예: 1F, B1, 옥상)',d.floor)||'').trim();if(!nf)return;
+    const nn=(prompt('도면 이름',d.name)||'').trim()||d.name;
+    if(!allFloors().includes(nf)){settings.customFloors.push(nf);saveKV()}
+    d.floor=nf;d.name=nn;await dbPut('drawings',{id:d.id,name:nn,floor:nf,img:d.img,office:d.office});renderDraw();renderList();return}
   const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
   if(v)openPin('view',null,v.dataset.v);
   if(x){const d=drawings.find(d=>d.id===x.dataset.x);if(!d||!confirm(`'${d.name}' 도면을 삭제할까요? 이 도면에 찍은 핀도 지워집니다.`))return;
@@ -618,7 +625,7 @@ function importOne(f){return new Promise(async resolve=>{
   const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
   $('#impPg').hidden=$('#impPgLbl').hidden=!isPdf;$('#impPages').textContent=isPdf?'PDF 읽는 중…':'이미지';
   impFloors();$('#imp').hidden=false;
-  if(isPdf){try{if(!window.pdfjsLib)throw new Error('pdf.js 로드 실패(인터넷 연결 확인)');await pdfWorker();IMP.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;IMP.pages=IMP.pdf.numPages;$('#impPages').textContent=`총 ${IMP.pages}쪽`}
+  if(isPdf){try{if(!window.pdfjsLib)throw new Error('pdf.js 로드 실패(인터넷 연결 확인)');await pdfWorker();IMP.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;IMP.pages=IMP.pdf.numPages;$('#impPages').textContent=`총 ${IMP.pages}쪽`;if(IMP.pages>1)$('#impPg').value='전체'}
     catch(err){$('#impPages').textContent='';$('#impErr').textContent='PDF를 열 수 없습니다: '+(err.message||err)}}
 })}
 function impFloors(){const el=$('#impFloors');el.innerHTML=allFloors().map(f=>`<button type="button" class="chip${f===IMP.floor?' on':''}" data-v="${esc(f)}">${esc(f)}</button>`).join('');
@@ -633,16 +640,27 @@ $('#impOk').onclick=async()=>{
   if(!floor){$('#impErr').textContent='층을 선택하세요.';return}
   $('#impOk').disabled=true;$('#impErr').textContent='변환 중…';
   try{
-    let blob;
-    if(IMP.pdf){const pg=Math.min(IMP.pages,Math.max(1,parseInt($('#impPg').value,10)||1));const page=await IMP.pdf.getPage(pg);
-      const vp=page.getViewport({scale:1});const sc=Math.min(3,2400/Math.max(vp.width,vp.height));const v=page.getViewport({scale:sc});
-      const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-      await page.render({canvasContext:x,viewport:v}).promise;blob=await toBlob(c,.9)}
-    else{const c=await imgToCanvas(IMP.file,2400);blob=await toBlob(c,.9)}
-    if(!blob)throw new Error('이미지를 변환하지 못했습니다(메모리 부족). 더 작은 이미지로 다시 시도하세요.')
     if(floor&&!allFloors().includes(floor)){settings.customFloors.push(floor);saveKV()}
-    const d={id:uid(),name,floor,img:blob,office:settings.office};d.url=URL.createObjectURL(blob);drawings.push(d);await dbPut('drawings',{id:d.id,name,floor,img:blob,office:d.office});
-    lastImpFloor=floor;$('#imp').hidden=true;const rs=IMP.resolve;IMP=null;renderDraw();updatePinHint();syncZip();toast('도면을 추가했습니다');rs()
+    let pgs=[0];
+    if(IMP.pdf){const t=$('#impPg').value.trim();pgs=[];
+      if(!t||/^(전체|all|\*)$/i.test(t))for(let i=1;i<=IMP.pages;i++)pgs.push(i);
+      else t.split(/[,\s]+/).forEach(w=>{const m=w.match(/^(\d+)(?:-(\d+))?$/);if(!m)return;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let i=a;i<=b;i++)if(i>=1&&i<=IMP.pages&&!pgs.includes(i))pgs.push(i)});
+      if(!pgs.length)throw new Error('쪽 번호를 확인하세요 (1~'+IMP.pages+')')}
+    let k=0;
+    for(const pg of pgs){
+      k++;$('#impErr').textContent=pgs.length>1?`변환 중… ${k}/${pgs.length}`:'변환 중…';
+      let blob;
+      if(IMP.pdf){const page=await IMP.pdf.getPage(pg);
+        const vp=page.getViewport({scale:1});const sc=Math.min(3,2400/Math.max(vp.width,vp.height));const v=page.getViewport({scale:sc});
+        const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+        await page.render({canvasContext:x,viewport:v}).promise;blob=await toBlob(c,.9);c.width=c.height=0}
+      else{const c=await imgToCanvas(IMP.file,2400);blob=await toBlob(c,.9)}
+      if(!blob)throw new Error('이미지를 변환하지 못했습니다(메모리 부족). 더 작은 이미지로 다시 시도하세요.');
+      const nm=pgs.length>1?`${name}_${pg}쪽`:name;
+      const d={id:uid(),name:nm,floor,img:blob,office:settings.office};d.url=URL.createObjectURL(blob);drawings.push(d);await dbPut('drawings',{id:d.id,name:nm,floor,img:blob,office:d.office});
+    }
+    if(pgs.length>1)toast(`${pgs.length}쪽을 모두 등록했습니다. 도면 탭에서 쪽마다 층을 바꿀 수 있습니다`,4500);else toast('도면을 추가했습니다');
+    lastImpFloor=floor;$('#imp').hidden=true;const rs=IMP.resolve;IMP=null;renderDraw();updatePinHint();syncZip();rs()
   }catch(err){$('#impErr').textContent='변환 실패: '+(err.message||err)}
   $('#impOk').disabled=false;
 };
@@ -700,12 +718,14 @@ $('#saveEmail').onchange=e=>{const v=settings.email;
 $('#emailChips').onclick=e=>{const x=e.target.closest('[data-x]');
   if(x){const v=x.dataset.x;settings.emails=settings.emails.filter(a=>a!==v);if(settings.defaultEmail===v)settings.defaultEmail='';saveKV();renderEmail();return}
   const c=e.target.closest('.chip');if(c){settings.email=c.dataset.v;saveKV();renderEmail()}};
+$('#pinSize').onchange=e=>{settings.pinSize=+e.target.value;applyPin();zipBlob=null;saveKV()};
+function applyPin(){document.documentElement.style.setProperty('--pin',(settings.pinSize||16)+'px')}
 $('#maxEdge').onchange=e=>{settings.maxEdge=+e.target.value;zipBlob=null;saveKV();syncZip()};
 $('#photoMode').onchange=e=>{settings.photoMode=e.target.value;zipBlob=null;saveKV();syncZip()};
 $('#optQuick').onchange=e=>{settings.quick=e.target.checked;saveKV()};
 $('#optPin').onchange=e=>{settings.pin=e.target.checked;saveKV()};
 function renderSettings(){
-  renderEmail();$('#photoMode').value=settings.photoMode;$('#maxEdge').value=String(settings.maxEdge);
+  renderEmail();$('#pinSize').value=String(settings.pinSize||16);$('#photoMode').value=settings.photoMode;$('#maxEdge').value=String(settings.maxEdge);
   $('#nameEx').textContent=fname({office:settings.office||'강남우체국',floor:'1F',zone:'기계실',seq:1,cat:'균열',crack:{t:'0.3',l:'2.5',n:'3'},ts:Date.now()});
   const cf=settings.customFloors.filter(f=>!FLOORS.includes(f));
   const none=t=>`<span class="hint" style="color:var(--mute)">${t}</span>`;
@@ -727,7 +747,7 @@ const locRoot=$('#loc');
 (async()=>{
   db=await openDB();
   if(db){
-    const kv=await dbAll('kv');kv.forEach(r=>{if(r.k==='settings')Object.assign(settings,r.v);if(r.k==='cur')Object.assign(cur,r.v)});
+    const kv=await dbAll('kv');kv.forEach(r=>{if(r.k==='settings')Object.assign(settings,r.v);if(r.k==='cur')Object.assign(cur,r.v)});applyPin();
     photos=await dbAll('photos');drawings=(await dbAll('drawings')).map(d=>Object.assign(d,{url:URL.createObjectURL(d.img)}));
     photos.forEach(p=>{if(!p.office)p.office=settings.office||'미지정'});drawings.forEach(d=>{if(!d.office)d.office=settings.office||'미지정'});
   }else toast('저장소를 쓸 수 없습니다. 이 창을 닫으면 사진이 사라집니다.',6000);
