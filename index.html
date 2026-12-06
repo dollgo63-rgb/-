@@ -27,7 +27,7 @@
   --shadow:none; color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
-body{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+body{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -59,9 +59,16 @@ main{padding:12px max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-ar
 .btn:disabled{opacity:.45}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
 .switch input{width:22px;height:22px;accent-color:var(--pri)}
-.dock{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:10px;
-  padding:10px max(16px,env(safe-area-inset-left,0px)) 10px max(16px,env(safe-area-inset-right,0px));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.dock{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-wrap:wrap;gap:8px 10px;
+  padding:10px max(16px,env(safe-area-inset-left,0px)) 10px max(16px,env(safe-area-inset-right,0px));background:var(--bg);border-top:1px solid var(--line)}
 .dock .btn{flex:1}
+.dockinfo{flex-basis:100%;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute);min-width:0}
+.dockinfo b{color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dockinfo .seq{margin-left:auto;font-family:var(--mono);color:var(--pri);font-weight:700;white-space:nowrap}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chips.scroll .chip{flex:0 0 auto;scroll-snap-align:center;min-width:52px}
+.top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dock .shoot{flex:3;font-size:18px;min-height:56px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -99,7 +106,7 @@ nav button.on{color:var(--pri);font-weight:700}
 .mapbox img{width:100%;display:block}
 .prev.big{max-height:52vh}
 .pin.cur{background:rgba(229,50,43,.92);color:#fff;width:calc(var(--pin,16px)*1.3);height:calc(var(--pin,16px)*1.3);z-index:2}
-.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:#16211f;color:#fff;
+.toast{position:fixed;left:50%;bottom:calc(185px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:#16211f;color:#fff;
   padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.35);overflow-wrap:anywhere}
 .prog{font:13px var(--mono);color:var(--mute)}
 .kv{display:flex;justify-content:space-between;gap:12px;font-size:14px}
@@ -111,7 +118,7 @@ nav button.on{color:var(--pri);font-weight:700}
 </head>
 <body>
 
-<header class="top"><b>현장사진 기록</b><span class="badge" id="badge">0장</span></header>
+<header class="top"><b id="topT">현장사진 기록</b><span class="badge" id="badge">0장</span></header>
 
 <main>
   <!-- 촬영 -->
@@ -180,6 +187,7 @@ nav button.on{color:var(--pri);font-weight:700}
 </main>
 
 <div class="dock" id="dock">
+  <div class="dockinfo" id="dockInfo"></div>
   <button class="btn" id="album" type="button">앨범</button>
   <button class="btn pri shoot" id="shoot" type="button">촬영</button>
 </div>
@@ -365,14 +373,14 @@ async function overview(d,list){
 
 /* ---------- 분류/위치 UI (촬영 탭과 시트가 같이 씀) ---------- */
 function locUI(root,o,onch){
-  root.innerHTML=`<div class="lbl">층</div><div class="chips" data-r="f"></div>
+  root.innerHTML=`<div class="lbl">층</div><div class="chips scroll" data-r="f"></div>
    <div class="row"><input class="in" data-r="fc" placeholder="목록에 없는 층 직접 입력"><button class="btn sm" data-r="fa" type="button">추가</button></div>
    <div class="lbl">구역·부재 <span class="hint">예: 기계실, 계단실, C3 기둥</span></div>
    <input class="in" data-r="z" placeholder="구역 또는 부재명" autocomplete="off">
    <div class="chips sm" data-r="zr"></div>
    <div class="lbl">분류</div><div data-r="c"></div>`;
   const q=k=>root.querySelector(`[data-r=${k}]`);
-  const rf=()=>{q('f').innerHTML=allFloors().map(f=>`<button type="button" class="chip${f===o.floor?' on':''}" data-v="${esc(f)}">${esc(f)}</button>`).join('')};
+  const rf=()=>{q('f').innerHTML=allFloors().map(f=>`<button type="button" class="chip${f===o.floor?' on':''}" data-v="${esc(f)}">${esc(f)}</button>`).join('');const on=q('f').querySelector('.on');if(on&&q('f').scrollWidth>q('f').clientWidth)q('f').scrollLeft=on.offsetLeft-q('f').clientWidth/2+on.offsetWidth/2};
   const rz=()=>{q('zr').innerHTML=settings.zones.map(z=>`<button type="button" class="chip${z===o.zone?' on':''}" data-v="${esc(z)}">${esc(z)}</button>`).join('')};
   const rc=()=>{q('c').innerHTML=Object.entries(CATS).map(([g,l])=>`<div class="sub">${g}</div><div class="chips">${l.map(c=>`<button type="button" class="chip${c===o.cat?' on':''}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')};
   q('z').value=o.zone||'';rf();rz();rc();
@@ -402,7 +410,9 @@ function renderEmail(){
   $('#email').value=settings.email;$('#saveEmail').checked=settings.email!==''&&settings.email===settings.defaultEmail;
   $('#emailChips').innerHTML=settings.emails.map(a=>`<button type="button" class="chip${a===settings.email?' on':''}" data-v="${esc(a)}">${esc(a)}${a===settings.defaultEmail?' · 기본':''}<span data-x="${esc(a)}" style="margin-left:8px;padding:0 4px">✕</span></button>`).join('');
 }
-function badge(){const c=photosOf();$('#badge').textContent=`${c.length}장`}
+function badge(){const c=photosOf();$('#badge').textContent=`${c.length}장`;const t=$('#topT');if(t)t.textContent=settings.office||'현장사진 기록';dockInfo()}
+function dockInfo(){const e=$('#dockInfo');if(!e)return;const bits=[cur.floor||'층 선택',cur.zone,cur.cat||'분류 선택'].filter(Boolean);
+  e.innerHTML=`<b>${esc(bits.join(' · '))}</b><span class="seq">다음 #${pad(nextSeq(settings.office),3)}</span>`}
 
 /* ---------- 사진 추가 흐름 ---------- */
 async function ingest(f){
@@ -752,7 +762,7 @@ const locRoot=$('#loc');
     photos.forEach(p=>{if(!p.office)p.office=settings.office||'미지정'});drawings.forEach(d=>{if(!d.office)d.office=settings.office||'미지정'});
   }else toast('저장소를 쓸 수 없습니다. 이 창을 닫으면 사진이 사라집니다.',6000);
   settings.date=today();settings.email=settings.defaultEmail||'';
-  locUI(locRoot,cur,k=>{saveKV();if(k==='floor')updatePinHint()});
+  locUI(locRoot,cur,k=>{saveKV();dockInfo();if(k==='floor')updatePinHint()});
   renderShoot();badge();renderList();renderDraw();syncZip();
 })();
 </script>
