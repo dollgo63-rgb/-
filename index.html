@@ -343,9 +343,7 @@ nav button[data-tab=home] b{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xm
   <div class="ovb">
     <div class="card">
       <div class="kv"><span id="impFile"></span><span id="impPages"></span></div>
-      <div class="lbl">도면 이름</div><input class="in" id="impName" placeholder="예: 1층 평면도">
-      <div class="lbl">층</div><div class="chips" id="impFloors"></div>
-      <div class="row"><input class="in" id="impFc" placeholder="목록에 없는 층 직접 입력"></div>
+      <div class="hint tip">도면은 올린 순서대로 "도면 1, 도면 2…" 번호가 붙습니다. 이름과 층은 도면 탭의 수정 버튼에서 나중에 바꿀 수 있습니다.</div>
       <div class="lbl" id="impPgLbl">등록할 쪽 <span class="hint">예: 전체 / 3 / 1-5 / 1,3,5</span></div><input class="in" id="impPg" value="1">
       <div class="err" id="impErr"></div>
     </div>
@@ -392,7 +390,9 @@ const saveKV=()=>{dbPut('kv',{k:'settings',v:settings});dbPut('kv',{k:'cur',v:cu
 
 const allFloors=()=>FLOORS.concat(settings.customFloors.filter(f=>!FLOORS.includes(f)));
 const floorIdx=f=>{const i=allFloors().indexOf(f);return i<0?99:i};
-const drawingsFor=(f,o=settings.office)=>drawings.filter(d=>d.floor===f&&d.office===o);
+const drawingsFor=(f,o=settings.office)=>drawings.filter(d=>(d.floor===f||!d.floor)&&d.office===o);
+const dLabel=d=>(d.floor?d.floor+' · ':'')+d.name;
+const nextDrawNo=o=>{const l=drawingsOf(o);return Math.max(l.length,...l.map(d=>{const m=/^도면 (\d+)$/.exec(d.name);return m?+m[1]:0}))+1};
 const drawingsOf=(o=settings.office)=>drawings.filter(d=>d.office===o);
 const photosOf=(o=settings.office)=>photos.filter(p=>p.office===o);
 const nextSeq=o=>Math.max(0,...photosOf(o).map(p=>p.seq))+1;
@@ -543,7 +543,7 @@ function shRefresh(){
   const d=p.pin&&drawings.find(d=>d.id===p.pin.d);
   $('#shPinClr').hidden=!p.pin;$('#shPin').textContent=p.pin?'도면 위치 다시 찍기':'도면에서 위치 찍기';
   $('#shPin').disabled=!drawingsOf(p.office).length;
-  $('#shPinInfo').textContent=!drawingsOf(p.office).length?'등록된 도면이 없습니다.':(d?`핀 지정됨 · ${d.floor} ${d.name}`:(drawingsFor(p.floor,p.office).length?`${p.floor} 도면 ${drawingsFor(p.floor,p.office).length}장 사용 가능`:'도면 없이 층·구역만 기록해도 됩니다.'));
+  $('#shPinInfo').textContent=!drawingsOf(p.office).length?'등록된 도면이 없습니다.':(d?`핀 지정됨 · ${dLabel(d)}`:(drawingsFor(p.floor,p.office).length?`${p.floor} 도면 ${drawingsFor(p.floor,p.office).length}장 사용 가능`:'도면 없이 층·구역만 기록해도 됩니다.'));
   const tmp=Object.assign({},p,{seq:SH.isNew?nextSeq(p.office):p.seq});$('#shFn').textContent=fname(tmp);
   let err='';if(!p.floor)err='층을 선택하세요.';else if(p.cat==='균열'&&!ck.ok)err='균열 규격은 비워 두거나 0보다 큰 숫자로 입력하세요.';
   $('#shErr').textContent=err;return err;
@@ -564,8 +564,8 @@ let PV={mode:'view',photo:null,did:null,zoom:1.5,tmp:null,after:null};
 const ZOOMS=[1,1.5,2,3,4,6];
 function openPin(mode,photo,did,after){
   PV={mode,photo,did,zoom:mode==='pick'?2:1.5,tmp:photo&&photo.pin&&photo.pin.d===did?{x:photo.pin.x,y:photo.pin.y}:null,after};
-  const list=drawingsOf(photo?photo.office:settings.office).sort((a,b)=>(a.floor===(photo&&photo.floor)?-1:0)-(b.floor===(photo&&photo.floor)?-1:0)||floorIdx(a.floor)-floorIdx(b.floor));
-  $('#pvSel').innerHTML=list.map(d=>`<option value="${d.id}">${esc(d.floor)} · ${esc(d.name)}</option>`).join('');$('#pvSel').value=did;
+  const list=drawingsOf(photo?photo.office:settings.office).sort((a,b)=>(a.floor===(photo&&photo.floor)?-1:0)-(b.floor===(photo&&photo.floor)?-1:0)||floorIdx(a.floor)-floorIdx(b.floor)||a.name.localeCompare(b.name,'ko',{numeric:true}));
+  $('#pvSel').innerHTML=list.map(d=>`<option value="${d.id}">${esc(dLabel(d))}</option>`).join('');$('#pvSel').value=did;
   $('#pvDone').hidden=mode!=='pick';$('#pvBack').textContent=mode==='pick'?'취소':'닫기';
   $('#pvHint').textContent=mode==='pick'?'사진을 찍은 위치를 도면에서 탭하세요. 확대/이동으로 정확히 맞출 수 있습니다.':'번호를 탭하면 해당 사진이 열립니다.';
   $('#pv').hidden=false;renderPV();
@@ -682,7 +682,7 @@ function renderPre(){
   $('#preInfo').textContent=[p.office,`${p.floor||'층미지정'} · ${p.zone||'구역미지정'}`,p.crack?'균열 '+crackStr(p.crack):'',p.memo?'메모: '+p.memo:'',fmtDT(p.ts)].filter(Boolean).join('  |  ');
   const d=p.pin&&drawings.find(d=>d.id===p.pin.d),box=$('#preMap');
   if(!d){box.innerHTML=`<div class="empty" style="padding:14px 4px">도면 핀이 없는 사진입니다.</div>`;$('#preMapHint').textContent='';return}
-  $('#preMapHint').textContent=`${d.floor} ${d.name} · 탭하면 확대`;
+  $('#preMapHint').textContent=`${dLabel(d)} · 탭하면 확대`;
   const others=photos.filter(q=>q.pin&&q.pin.d===d.id&&q.id!==p.id).map(q=>`<div class="pin" style="left:${q.pin.x*100}%;top:${q.pin.y*100}%">${q.seq}</div>`).join('');
   box.innerHTML=`<div class="mapbox" id="preMapBox"><img src="${d.url}" alt="도면">${others}<div class="pin cur" style="left:${p.pin.x*100}%;top:${p.pin.y*100}%">${p.seq}</div></div>`;
 }
@@ -699,17 +699,17 @@ $('#pre').addEventListener('touchend',e=>{if(preTX===null)return;const dx=e.chan
 function renderDraw(){
   const box=$('#drawBox');
   if(!drawingsOf().length){box.innerHTML='<div class="empty">이 우체국에 등록된 도면이 없습니다.</div>';return}
-  box.innerHTML=drawingsOf().sort((a,b)=>floorIdx(a.floor)-floorIdx(b.floor)).map(d=>{
+  box.innerHTML=drawingsOf().sort((a,b)=>floorIdx(a.floor)-floorIdx(b.floor)||a.name.localeCompare(b.name,'ko',{numeric:true})).map(d=>{
     const n=photos.filter(p=>p.pin&&p.pin.d===d.id).length;
-    return `<div class="item"><img class="thumb" src="${d.url}" alt=""><div class="meta"><div class="t1">${esc(d.floor)} · ${esc(d.name)}</div><div class="t2">핀 ${n}개</div></div>
+    return `<div class="item"><img class="thumb" src="${d.url}" alt=""><div class="meta"><div class="t1">${esc(d.name)}${d.floor?`<span class="tag">${esc(d.floor)}</span>`:'<span class="tag w">층 미지정</span>'}</div><div class="t2">핀 ${n}개</div></div>
     <button class="btn sm" data-v="${d.id}" type="button">보기</button><button class="btn sm" data-e="${d.id}" type="button">수정</button><button class="btn sm warn" data-x="${d.id}" type="button">삭제</button></div>`}).join('');
 }
 $('#drawBox').onclick=async e=>{
   const ed=e.target.closest('[data-e]');
   if(ed){const d=drawings.find(d=>d.id===ed.dataset.e);if(!d)return;
-    const nf=(prompt('층 (예: 1F, B1, 옥상)',d.floor)||'').trim();if(!nf)return;
-    const nn=(prompt('도면 이름',d.name)||'').trim()||d.name;
-    if(!allFloors().includes(nf)){settings.customFloors.push(nf);saveKV()}
+    const nn0=prompt('도면 이름',d.name);if(nn0===null)return;const nn=nn0.trim()||d.name;
+    const nf0=prompt('층 (예: 1F, B1, 옥상). 비우면 층 미지정',d.floor||'');if(nf0===null)return;const nf=nf0.trim();
+    if(nf&&!allFloors().includes(nf)){settings.customFloors.push(nf);saveKV()}
     d.floor=nf;d.name=nn;await dbPut('drawings',{id:d.id,name:nn,floor:nf,img:d.img,office:d.office});renderDraw();renderList();return}
   const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
   if(v)openPin('view',null,v.dataset.v);
@@ -720,29 +720,23 @@ $('#drawBox').onclick=async e=>{
 let IMP=null;
 $('#addDraw').onclick=()=>{if(!settings.office){toast('우체국(건물)명을 먼저 입력하세요');return}$('#drawFile').click()};
 $('#drawFile').onchange=async e=>{const fs=Array.from(e.target.files);e.target.value='';for(const f of fs)await importOne(f)};
-let lastImpFloor='';
 function importOne(f){return new Promise(async resolve=>{
-  IMP={file:f,pdf:null,pages:1,floor:lastImpFloor||cur.floor||'1F',resolve};
-  $('#impFile').textContent=f.name;$('#impName').value=f.name.replace(/\.[^.]+$/,'');$('#impPg').value='1';$('#impErr').textContent='';$('#impFc').value='';
+  IMP={file:f,pdf:null,pages:1,resolve};
+  $('#impFile').textContent=f.name;$('#impPg').value='1';$('#impErr').textContent='';
   const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
   $('#impPg').hidden=$('#impPgLbl').hidden=!isPdf;$('#impPages').textContent=isPdf?'PDF 읽는 중…':'이미지';
-  impFloors();$('#imp').hidden=false;
+  $('#imp').hidden=false;
   if(isPdf){try{if(!window.pdfjsLib)throw new Error('pdf.js 로드 실패(인터넷 연결 확인)');await pdfWorker();IMP.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;IMP.pages=IMP.pdf.numPages;$('#impPages').textContent=`총 ${IMP.pages}쪽`;if(IMP.pages>1)$('#impPg').value='전체'}
     catch(err){$('#impPages').textContent='';$('#impErr').textContent='PDF를 열 수 없습니다: '+(err.message||err)}}
 })}
-function impFloors(){const el=$('#impFloors');el.innerHTML=allFloors().map(f=>`<button type="button" class="chip${f===IMP.floor?' on':''}" data-v="${esc(f)}">${esc(f)}</button>`).join('');
-  el.onclick=e=>{const b=e.target.closest('.chip');if(b){IMP.floor=b.dataset.v;impFloors()}}}
-$('#impFc').oninput=e=>{const v=e.target.value.trim();if(v){IMP.floor=v;$('#impFloors').querySelectorAll('.chip').forEach(c=>c.classList.remove('on'))}};
 let workerDone=false;
 async function pdfWorker(){if(workerDone)return;const u='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   try{const r=await fetch(u);const b=await r.blob();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(b)}catch(e){pdfjsLib.GlobalWorkerOptions.workerSrc=u}workerDone=true}
 $('#impCancel').onclick=()=>{$('#imp').hidden=true;const rs=IMP&&IMP.resolve;IMP=null;if(rs)rs()};
 $('#impOk').onclick=async()=>{
-  if(!IMP)return;const name=$('#impName').value.trim()||IMP.file.name;let floor=IMP.floor;const fc=$('#impFc').value.trim();if(fc)floor=fc;
-  if(!floor){$('#impErr').textContent='층을 선택하세요.';return}
+  if(!IMP)return;
   $('#impOk').disabled=true;$('#impErr').textContent='변환 중…';
   try{
-    if(floor&&!allFloors().includes(floor)){settings.customFloors.push(floor);saveKV()}
     let pgs=[0];
     if(IMP.pdf){const t=$('#impPg').value.trim();pgs=[];
       if(!t||/^(전체|all|\*)$/i.test(t))for(let i=1;i<=IMP.pages;i++)pgs.push(i);
@@ -758,11 +752,11 @@ $('#impOk').onclick=async()=>{
         await page.render({canvasContext:x,viewport:v}).promise;blob=await toBlob(c,.9);c.width=c.height=0}
       else{const c=await imgToCanvas(IMP.file,2400);blob=await toBlob(c,.9)}
       if(!blob)throw new Error('이미지를 변환하지 못했습니다(메모리 부족). 더 작은 이미지로 다시 시도하세요.');
-      const nm=pgs.length>1?`${name}_${pg}쪽`:name;
+      const nm='도면 '+nextDrawNo(settings.office),floor='';
       const d={id:uid(),name:nm,floor,img:blob,office:settings.office};d.url=URL.createObjectURL(blob);drawings.push(d);await dbPut('drawings',{id:d.id,name:nm,floor,img:blob,office:d.office});
     }
-    if(pgs.length>1)toast(`${pgs.length}쪽을 모두 등록했습니다. 도면 탭에서 쪽마다 층을 바꿀 수 있습니다`,4500);else toast('도면을 추가했습니다');
-    lastImpFloor=floor;$('#imp').hidden=true;const rs=IMP.resolve;IMP=null;renderDraw();updatePinHint();syncZip();if($('#tab-home').classList.contains('on'))renderHome();rs()
+    if(pgs.length>1)toast(`${pgs.length}쪽을 순서대로 등록했습니다. 도면 탭의 수정에서 이름·층을 바꿀 수 있습니다`,4500);else toast('도면을 추가했습니다');
+    $('#imp').hidden=true;const rs=IMP.resolve;IMP=null;renderDraw();updatePinHint();syncZip();if($('#tab-home').classList.contains('on'))renderHome();rs()
   }catch(err){$('#impErr').textContent='변환 실패: '+(err.message||err)}
   $('#impOk').disabled=false;
 };
@@ -783,10 +777,10 @@ async function buildZipFor(o,prog){
   for(const p of list){prog(`사진 처리 ${++i}/${list.length}`);
     const b=await stamp(p,opts,dc);const fo=folderOf(p.floor),fn=fname(p);Z.file(`${fo}/${fn}`,b,{compression:'STORE'});
     const d=p.pin&&drawings.find(d=>d.id===p.pin.d);
-    rows.push([p.seq,fn,fo,p.floor,p.zone,p.cat,p.crack?p.crack.t:'',p.crack?p.crack.l:'',p.crack?p.crack.n:'',p.memo,fmtDT(p.ts),d?`${d.floor} ${d.name}`:'',p.pin?(p.pin.x*100).toFixed(1):'',p.pin?(p.pin.y*100).toFixed(1):''])}
+    rows.push([p.seq,fn,fo,p.floor,p.zone,p.cat,p.crack?p.crack.t:'',p.crack?p.crack.l:'',p.crack?p.crack.n:'',p.memo,fmtDT(p.ts),d?`${dLabel(d)}`:'',p.pin?(p.pin.x*100).toFixed(1):'',p.pin?(p.pin.y*100).toFixed(1):''])}
   Object.values(dc).forEach(freeImg);
   for(const d of drawingsOf(o)){const l=list.filter(p=>p.pin&&p.pin.d===d.id);if(!l.length)continue;prog(`도면 핀 이미지 ${d.name}`);
-    Z.file(`00_도면핀/${folderOf(d.floor)}_${clean(d.name)}_핀.jpg`,await overview(d,l),{compression:'STORE'})}
+    Z.file(`00_도면핀/${d.floor?folderOf(d.floor):'미지정'}_${clean(d.name)}_핀.jpg`,await overview(d,l),{compression:'STORE'})}
   Z.file('index.csv','﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'));
   prog('ZIP 묶는 중…');
   return {blob:await Z.generateAsync({type:'blob',compression:'STORE'}),count:list.length,missing:list.filter(p=>!p.floor).length};
