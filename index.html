@@ -201,6 +201,7 @@ nav button[data-tab=home] b{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xm
     <div class="card" id="hNew">
       <b>새 점검 시작</b>
       <div class="row"><input class="in" id="hOffice" list="offices" placeholder="우체국(건물)명 입력 (예: 서초우체국)" autocomplete="off"><button class="btn pri" id="hStart" type="button" style="flex:none">시작</button></div>
+      <button class="btn" id="hDraw" type="button">도면 넣기 <span class="hint">PDF·이미지, 여러 쪽 가능</span></button>
     </div>
     <div class="card" id="hRecent"></div>
     <div class="card" id="hGuide" hidden>
@@ -761,7 +762,7 @@ $('#impOk').onclick=async()=>{
       const d={id:uid(),name:nm,floor,img:blob,office:settings.office};d.url=URL.createObjectURL(blob);drawings.push(d);await dbPut('drawings',{id:d.id,name:nm,floor,img:blob,office:d.office});
     }
     if(pgs.length>1)toast(`${pgs.length}쪽을 모두 등록했습니다. 도면 탭에서 쪽마다 층을 바꿀 수 있습니다`,4500);else toast('도면을 추가했습니다');
-    lastImpFloor=floor;$('#imp').hidden=true;const rs=IMP.resolve;IMP=null;renderDraw();updatePinHint();syncZip();rs()
+    lastImpFloor=floor;$('#imp').hidden=true;const rs=IMP.resolve;IMP=null;renderDraw();updatePinHint();syncZip();if($('#tab-home').classList.contains('on'))renderHome();rs()
   }catch(err){$('#impErr').textContent='변환 실패: '+(err.message||err)}
   $('#impOk').disabled=false;
 };
@@ -869,6 +870,10 @@ $('#tab-home').onclick=async e=>{
   const g=e.target.closest('[data-go]');if(g){startOffice(g.dataset.go);return}
   const sd=e.target.closest('[data-send]');if(sd){await sendOffice(sd.dataset.send);return}
   const op=e.target.closest('[data-open]');if(op){histOffice=op.dataset.open;goTab('list');renderList()}};
+$('#hDraw').onclick=()=>{const v=$('#hOffice').value.trim();
+  if(v&&v!==settings.office){settings.office=v;zipBlob=null;saveKV();renderShoot();badge();renderDraw();updatePinHint()}
+  if(!settings.office){toast('우체국(건물)명을 먼저 입력하세요');$('#hOffice').focus();return}
+  $('#drawFile').click()};
 $('#gear').onclick=()=>goTab('set');
 
 /* ---------- 시작 ---------- */
