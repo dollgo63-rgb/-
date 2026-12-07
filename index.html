@@ -276,6 +276,7 @@ nav button[data-tab=home] b{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xm
       <div class="kv"><span>사진</span><span id="stPhotos"></span></div>
       <div class="kv"><span>도면</span><span id="stDraws"></span></div>
       <div class="kv"><span>사용 용량</span><span id="stBytes"></span></div>
+      <button class="btn warn" id="resetAll" type="button">모든 데이터 지우고 처음 상태로</button>
       <div class="hint" style="color:var(--mute)">데이터는 이 폰의 앱 안에만 저장됩니다. 아이폰은 Safari 탭으로만 쓰면 오래 열지 않을 때 데이터가 지워질 수 있으니 홈 화면에 추가해서 사용하세요. 전송을 마친 우체국은 사진 탭에서 삭제하면 용량이 줄어듭니다.</div>
     </div>
   </section>
@@ -873,6 +874,12 @@ $('#hDraw').onclick=()=>{const v=$('#hOffice').value.trim();
   if(v&&v!==settings.office){settings.office=v;zipBlob=null;saveKV();renderShoot();badge();renderDraw();updatePinHint()}
   if(!settings.office){toast('우체국(건물)명을 먼저 입력하세요');$('#hOffice').focus();return}
   $('#drawFile').click()};
+$('#resetAll').onclick=async()=>{
+  if(!confirm('이 폰에 저장된 사진·도면·설정을 모두 지웁니다. 되돌릴 수 없습니다. 메일로 보내지 않은 사진은 사라집니다.'))return;
+  if(!confirm('정말 모두 지울까요?'))return;
+  await dbClear('photos');await dbClear('drawings');await dbClear('kv');
+  try{localStorage.clear()}catch(e){}
+  location.reload()};
 $('#gear').onclick=()=>goTab('set');
 
 /* ---------- 시작 ---------- */
