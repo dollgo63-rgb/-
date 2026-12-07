@@ -5,12 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="현장사진">
+<meta name="apple-mobile-web-app-title" content="POMA 안전점검">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0b4f56">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<title>현장사진 기록</title>
+<meta name="theme-color" content="#0e5a61">
+<title>POMA 스마트 안전점검</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 /* 레이아웃: 상단 요약바 + 4개 탭(촬영/사진/도면/전송) + 하단 고정 촬영 독 */
@@ -168,7 +166,7 @@ nav button.on:before{content:"";position:absolute;top:0;left:30%;right:30%;heigh
 </head>
 <body>
 
-<header class="top"><b id="topT">현장사진 기록</b><span class="badge" id="badge">0장</span></header>
+<header class="top"><b id="topT">POMA 스마트 안전점검</b><span class="badge" id="badge">0장</span></header>
 
 <main>
   <!-- 촬영 -->
@@ -460,7 +458,7 @@ function renderEmail(){
   $('#email').value=settings.email;$('#saveEmail').checked=settings.email!==''&&settings.email===settings.defaultEmail;
   $('#emailChips').innerHTML=settings.emails.map(a=>`<button type="button" class="chip${a===settings.email?' on':''}" data-v="${esc(a)}">${esc(a)}${a===settings.defaultEmail?' · 기본':''}<span data-x="${esc(a)}" style="margin-left:8px;padding:0 4px">✕</span></button>`).join('');
 }
-function badge(){const c=photosOf();$('#badge').textContent=`${c.length}장`;const t=$('#topT');if(t)t.textContent=settings.office||'현장사진 기록';dockInfo()}
+function badge(){const c=photosOf();$('#badge').textContent=`${c.length}장`;const t=$('#topT');if(t)t.textContent=settings.office||'POMA 스마트 안전점검';dockInfo()}
 function dockInfo(){const e=$('#dockInfo');if(!e)return;const bits=[cur.floor||'층 선택',cur.zone,cur.cat||'분류 선택'].filter(Boolean);
   e.innerHTML=`<b>${esc(bits.join(' · '))}</b><span class="seq">다음 #${pad(nextSeq(settings.office),3)}</span>`}
 
