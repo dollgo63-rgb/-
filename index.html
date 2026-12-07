@@ -182,6 +182,11 @@ nav button[data-tab=home] b{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xm
 .step div{display:flex;flex-direction:column}
 .step span{font-size:13px;color:var(--mute)}
 .hint.tip{background:var(--pri-soft);color:var(--pri);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:500;line-height:1.5}
+
+/* 핀: 배경 채우기 없음, 번호 + 테두리만 */
+.pin{background:transparent!important;box-shadow:none!important;border:2px solid #0b7a85;color:#04484f;font-weight:800;
+  text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 3px #fff}
+.pin.cur{border-color:#e5322b;color:#c4140c;border-width:2.5px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -456,8 +461,8 @@ async function stamp(p,opts,dcache){
 async function overview(d,list){
   const di=await loadImg(d.img);const c=document.createElement('canvas');c.width=di.naturalWidth;c.height=di.naturalHeight;const x=c.getContext('2d');x.drawImage(di,0,0);freeImg(di);
   const r=Math.max(8,c.width*.0045)*((settings.pinSize||16)/16);x.textAlign='center';x.textBaseline='middle';
-  list.forEach(p=>{const px=p.pin.x*c.width,py=p.pin.y*c.height;x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='rgba(229,50,43,.9)';x.fill();x.lineWidth=Math.max(1.5,r*.14);x.strokeStyle='#fff';x.stroke();
-    x.fillStyle='#fff';x.font=`700 ${Math.round(r*(String(p.seq).length>2?.8:1.05))}px sans-serif`;x.fillText(String(p.seq),px,py+1)});
+  list.forEach(p=>{const px=p.pin.x*c.width,py=p.pin.y*c.height;x.beginPath();x.arc(px,py,r,0,7);x.lineWidth=Math.max(2,r*.22);x.strokeStyle='#e5322b';x.stroke();
+    x.font=`800 ${Math.round(r*(String(p.seq).length>2?.8:1.05))}px sans-serif`;x.lineJoin='round';x.lineWidth=Math.max(2,r*.28);x.strokeStyle='#fff';x.strokeText(String(p.seq),px,py+1);x.fillStyle='#c4140c';x.fillText(String(p.seq),px,py+1)});
   return toBlob(c,.9);
 }
 
