@@ -160,17 +160,58 @@ nav button.on:before{content:"";position:absolute;top:0;left:30%;right:30%;heigh
 .item .t1{font-size:15px}
 .tag{border-radius:99px;padding:2px 8px}
 .pin{box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+
+.hdr{display:flex;align-items:center;gap:8px;flex:none}
+.gear{width:34px;height:34px;border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;position:relative}
+.gear:after{content:"";position:absolute;inset:7px;background:currentColor;-webkit-mask:var(--i-gear) center/contain no-repeat;mask:var(--i-gear) center/contain no-repeat}
+nav button[data-tab=home] b{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 11h3v9h5v-6h4v6h5v-9h3z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 11h3v9h5v-6h4v6h5v-9h3z'/%3E%3C/svg%3E")}
+.hero{background:linear-gradient(180deg,#0b4f56,#093f45);color:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+@media (prefers-color-scheme:dark){.hero{background:#112a2c}}
+.hero-top{display:flex;justify-content:space-between;font-size:13px;color:#bfe0e3;font-weight:500}
+.hero-t{font-size:22px;font-weight:800;line-height:1.3;letter-spacing:-.03em}
+.resume{background:#fff;color:#122220;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.resume .rk{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#5a6967}
+.resume .rk span+span{background:#d9ebec;color:#0b4f56;padding:2px 10px;border-radius:99px}
+.resume .ro{font-size:20px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.resume .rs{font-size:14px;color:#5a6967;overflow-wrap:anywhere}
+.resume .go{border:0;background:var(--acc);color:var(--acc-ink);border-radius:14px;min-height:54px;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 12px rgba(245,180,0,.4)}
+.resume .go:before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--i-cam) center/contain no-repeat;mask:var(--i-cam) center/contain no-repeat}
+.item .done{font-size:12px;font-weight:700;color:var(--ok);background:rgba(31,122,77,.12);padding:4px 10px;border-radius:99px;flex:none;white-space:nowrap}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step i{font-style:normal;width:28px;height:28px;border-radius:99px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.step div{display:flex;flex-direction:column}
+.step span{font-size:13px;color:var(--mute)}
+.hint.tip{background:var(--pri-soft);color:var(--pri);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:500;line-height:1.5}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body>
 
-<header class="top"><b id="topT">POMA 스마트 안전점검</b><span class="badge" id="badge">0장</span></header>
+<header class="top"><b id="topT">POMA 스마트 안전점검</b><span class="hdr"><span class="badge" id="badge">0장</span><button class="gear" id="gear" type="button" aria-label="설정"></button></span></header>
 
 <main>
   <!-- 촬영 -->
-  <section class="tab on" id="tab-shoot">
+  <section class="tab on" id="tab-home">
+    <div class="hero">
+      <div class="hero-top"><span>안전점검 현장사진</span><span id="hDate"></span></div>
+      <div class="hero-t">오늘도 안전점검,<br>사진은 위치까지 자동으로.</div>
+      <div class="resume" id="hResume" hidden></div>
+    </div>
+    <div class="card" id="hNew">
+      <b>새 점검 시작</b>
+      <div class="row"><input class="in" id="hOffice" list="offices" placeholder="우체국(건물)명 입력 (예: 서초우체국)" autocomplete="off"><button class="btn pri" id="hStart" type="button" style="flex:none">시작</button></div>
+    </div>
+    <div class="card" id="hRecent"></div>
+    <div class="card" id="hGuide" hidden>
+      <b>이렇게 쓰세요</b>
+      <div class="step"><i>1</i><div><b>층과 분류를 고르고 촬영</b><span>균열 규격과 구역은 비워 둬도 저장됩니다.</span></div></div>
+      <div class="step"><i>2</i><div><b>도면이 있으면 위치 표시</b><span>PDF나 이미지를 올리고 핀을 찍으면 번호가 맞춰집니다.</span></div></div>
+      <div class="step"><i>3</i><div><b>우체국별 ZIP으로 메일 발송</b><span>파일명에 우체국, 번호, 층, 구역이 들어갑니다.</span></div></div>
+      <div class="hint tip">처음 한 번 인터넷에 연결해 열어 두면, 현장에서 인터넷이 없어도 촬영과 저장이 됩니다.</div>
+    </div>
+  </section>
+  <section class="tab" id="tab-shoot">
     <div class="card">
       <div class="row">
         <div class="grow"><div class="lbl">우체국(건물)명</div><input class="in" id="office" placeholder="예: 강남우체국" autocomplete="off" list="offices"><datalist id="offices"></datalist></div>
@@ -234,17 +275,17 @@ nav button.on:before{content:"";position:absolute;top:0;left:30%;right:30%;heigh
   </section>
 </main>
 
-<div class="dock" id="dock">
+<div class="dock" id="dock" hidden>
   <div class="dockinfo" id="dockInfo"></div>
   <button class="btn" id="album" type="button">앨범</button>
   <button class="btn pri shoot" id="shoot" type="button">촬영</button>
 </div>
 
 <nav>
-  <button data-tab="shoot" class="on" type="button"><b>●</b>촬영</button>
+  <button data-tab="home" class="on" type="button"><b></b>시작</button>
+  <button data-tab="shoot" type="button"><b>●</b>촬영</button>
   <button data-tab="list" type="button"><b>▤</b>사진</button>
   <button data-tab="draw" type="button"><b>▦</b>도면</button>
-  <button data-tab="set" type="button"><b>⚙</b>설정</button>
 </nav>
 
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -458,7 +499,7 @@ function renderEmail(){
   $('#email').value=settings.email;$('#saveEmail').checked=settings.email!==''&&settings.email===settings.defaultEmail;
   $('#emailChips').innerHTML=settings.emails.map(a=>`<button type="button" class="chip${a===settings.email?' on':''}" data-v="${esc(a)}">${esc(a)}${a===settings.defaultEmail?' · 기본':''}<span data-x="${esc(a)}" style="margin-left:8px;padding:0 4px">✕</span></button>`).join('');
 }
-function badge(){const c=photosOf();$('#badge').textContent=`${c.length}장`;const t=$('#topT');if(t)t.textContent=settings.office||'POMA 스마트 안전점검';dockInfo()}
+function badge(){const c=photosOf();$('#badge').textContent=`${c.length}장`;const t=$('#topT');if(t)t.textContent=settings.office||'POMA 스마트 안전점검';dockInfo();if(typeof renderHome==='function'&&$('#tab-home').classList.contains('on'))renderHome()}
 function dockInfo(){const e=$('#dockInfo');if(!e)return;const bits=[cur.floor||'층 선택',cur.zone,cur.cat||'분류 선택'].filter(Boolean);
   e.innerHTML=`<b>${esc(bits.join(' · '))}</b><span class="seq">다음 #${pad(nextSeq(settings.office),3)}</span>`}
 
@@ -563,19 +604,21 @@ let OFFZIP={o:null,blob:null,sig:''},OFFBUSY='',OFFO=null;
 const sigFor=o=>photosOf(o).map(p=>[p.id,p.seq,p.floor,p.zone,p.cat,JSON.stringify(p.crack),p.memo,JSON.stringify(p.pin)].join('|')).join(';')+'#'+settings.photoMode+settings.maxEdge;
 const offReady=o=>OFFZIP.o===o&&OFFZIP.blob&&OFFZIP.sig===sigFor(o);
 const sendLabel=o=>(OFFBUSY&&OFFO===o?OFFBUSY:'')||(offReady(o)?`ZIP 보내기 (${(OFFZIP.blob.size/1048576).toFixed(1)}MB)`:'메일로 보내기');
+const rr=()=>{renderList();if($('#tab-home').classList.contains('on'))renderHome()};
 async function sendOffice(o){
   if(OFFBUSY)return;OFFO=o;
   if(!photosOf(o).length){toast('보낼 사진이 없습니다');return}
   if(!window.JSZip){toast('ZIP 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요');return}
   if(!offReady(o)){
-    try{OFFBUSY='준비 중…';renderList();
-      const r=await buildZipFor(o,t=>{OFFBUSY=t;const e=$('[data-act=send][data-o="'+CSS.escape(o)+'"]')||$('#offSend');if(e)e.textContent=t});
-      OFFZIP={o,blob:r.blob,sig:sigFor(o)};OFFBUSY='';renderList();
+    try{OFFBUSY='준비 중…';rr();
+      const r=await buildZipFor(o,t=>{OFFBUSY=t;const e=$('[data-act=send][data-o="'+CSS.escape(o)+'"]')||$('[data-send="'+CSS.escape(o)+'"]')||$('#offSend');if(e)e.textContent=t});
+      OFFZIP={o,blob:r.blob,sig:sigFor(o)};OFFBUSY='';rr();
       if(r.missing)toast(`위치 미지정 사진 ${r.missing}장이 있습니다`);
-    }catch(err){OFFBUSY='';renderList();toast('ZIP 생성 실패: '+(err.message||err),5000);return}
+    }catch(err){OFFBUSY='';rr();toast('ZIP 생성 실패: '+(err.message||err),5000);return}
   }
   const r=await doShare(OFFZIP.blob,zipNameFor(o),subjectFor(o));
-  if(r==='unsupported'){toast('이 환경은 공유 창을 지원하지 않아 ZIP을 저장합니다');saveBlob(OFFZIP.blob,zipNameFor(o))}
+  if(r==='ok'){settings.sent=settings.sent||{};settings.sent[o]=sigFor(o);saveKV();rr()}
+  else if(r==='unsupported'){toast('이 환경은 공유 창을 지원하지 않아 ZIP을 저장합니다');saveBlob(OFFZIP.blob,zipNameFor(o))}
   else if(r==='denied')toast('아래 버튼을 한 번 더 누르면 공유 창이 열립니다',4500);
 }
 function officeMap(){const m=new Map();const g=o=>{if(!m.has(o))m.set(o,{n:0,dn:0,last:0});return m.get(o)};
@@ -797,8 +840,36 @@ $('#floorMgr').onclick=e=>{const b=e.target.closest('[data-xf]');if(!b)return;co
 $('#zoneMgr').onclick=e=>{const b=e.target.closest('[data-xz]');if(!b)return;const z=b.dataset.xz;settings.zones=settings.zones.filter(x=>x!==z);saveKV();if(locRoot._refresh)locRoot._refresh();renderSettings()};
 function goTab(n){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===n));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+n));
-  $('#dock').hidden=n!=='shoot';if(n==='draw')renderDraw();if(n==='list')renderList();if(n==='set')renderSettings();window.scrollTo(0,0)}
+  $('#dock').hidden=n!=='shoot';if(n==='draw')renderDraw();if(n==='list')renderList();if(n==='set')renderSettings();if(n==='home')renderHome();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
+
+
+/* ---------- 시작 화면 ---------- */
+const wk=['일','월','화','수','목','금','토'];
+function renderHome(){
+  const now=new Date();$('#hDate').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${wk[now.getDay()]}요일`;
+  const all=[...photos].sort((a,b)=>b.ts-a.ts),last=all[0],rs=$('#hResume');
+  if(last){const o=settings.office||last.office;const n=photosOf(o).length;
+    const bits=[cur.floor||'층 선택',cur.zone,cur.cat||'분류 선택'].filter(Boolean).join(' · ');
+    rs.hidden=false;rs.innerHTML=`<div class="rk"><span>이어서 촬영</span><span>${esc(fmtDT(last.ts).slice(5))}</span></div><div class="ro">${esc(o)}</div><div class="rs">${esc(bits)} &nbsp;|&nbsp; 사진 ${n}장</div><button class="go" data-go="${esc(o)}" type="button">촬영 계속하기 · 다음 #${pad(nextSeq(o),3)}</button>`}
+  else rs.hidden=true;
+  const m=officeMap(),arr=[...m.entries()].sort((a,b)=>(b[1].last||0)-(a[1].last||0));
+  $('#hGuide').hidden=arr.length>0;$('#hRecent').hidden=!arr.length;
+  $('#hRecent').innerHTML=arr.length?`<div class="grp">최근 점검 · ${arr.length}곳</div>${arr.slice(0,6).map(([o,v])=>{
+    const done=settings.sent&&settings.sent[o]&&settings.sent[o]===sigFor(o)&&v.n>0;
+    const act=done?`<span class="done">발송 완료</span>`:`<button class="btn sm${v.n?' pri':''}" data-send="${esc(o)}" type="button"${v.n?'':' disabled'}>${esc(sendLabel(o)==='메일로 보내기'?'메일 발송':sendLabel(o))}</button>`;
+    return `<div class="item folder" data-open="${esc(o)}"><div class="fold">▣</div><div class="meta"><div class="t1">${esc(o)}</div><div class="t2">사진 ${v.n}장${v.dn?` · 도면 ${v.dn}장`:''}${v.last?' · '+fmtDT(v.last).slice(5,10):''}</div></div>${act}</div>`}).join('')}`:'';
+  if(!$('#hOffice').value)$('#hOffice').value='';
+}
+function startOffice(o){o=(o||'').trim();if(!o){toast('우체국(건물)명을 입력하세요');return}
+  settings.office=o;settings.date=today();zipBlob=null;$('#hOffice').value='';saveKV();renderShoot();badge();renderDraw();updatePinHint();goTab('shoot')}
+$('#hStart').onclick=()=>startOffice($('#hOffice').value);
+$('#hOffice').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();startOffice($('#hOffice').value)}};
+$('#tab-home').onclick=async e=>{
+  const g=e.target.closest('[data-go]');if(g){startOffice(g.dataset.go);return}
+  const sd=e.target.closest('[data-send]');if(sd){await sendOffice(sd.dataset.send);return}
+  const op=e.target.closest('[data-open]');if(op){histOffice=op.dataset.open;goTab('list');renderList()}};
+$('#gear').onclick=()=>goTab('set');
 
 /* ---------- 시작 ---------- */
 const locRoot=$('#loc');
@@ -811,7 +882,7 @@ const locRoot=$('#loc');
   }else toast('저장소를 쓸 수 없습니다. 이 창을 닫으면 사진이 사라집니다.',6000);
   settings.date=today();settings.email=settings.defaultEmail||'';
   locUI(locRoot,cur,k=>{saveKV();dockInfo();if(k==='floor')updatePinHint()});
-  renderShoot();badge();renderList();renderDraw();syncZip();
+  renderShoot();badge();renderList();renderDraw();syncZip();goTab('home');
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
